@@ -44,7 +44,9 @@ async function Hud() {
         </span>
         {hud.coins}
       </span>
-      <span className="hidden text-sm text-ink-soft md:inline">{user.nickname}</span>
+      <Link href="/onboarding/cat" className="hidden text-sm font-semibold text-ink-pool underline md:inline">
+        {user.nickname}
+      </Link>
       <SignOutButton />
     </div>
   );

@@ -26,8 +26,8 @@ const BREED_LABEL: Record<BreedId, string> = {
 
 export function CatCreator({ initial, onSave, pending }: { initial?: CatSpec; onSave: (spec: CatSpec) => void; pending?: boolean }) {
   const [breed, setBreed] = useState<BreedId>(initial?.breed ?? "kotlid");
-  const [coatId, setCoatId] = useState("breed");
-  const [eyeId, setEyeId] = useState<string | null>(null);
+  const [coatId, setCoatId] = useState(() => COATS.find((c) => c.coat && c.coat.base === initial?.coat?.base)?.id ?? "breed");
+  const [eyeId, setEyeId] = useState<string | null>(() => EYES.find((e) => e.hex === initial?.eyes)?.id ?? null);
   const [hop, setHop] = useState(0);
 
   const coat = COATS.find((c) => c.id === coatId)?.coat;

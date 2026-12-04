@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ModuleSheet } from "@/components/student/module-sheet";
 import { requireUser } from "@/server/dal/session";
+import { redirect } from "next/navigation";
 import { listModules } from "@/server/services/attempts";
+import { getCat } from "@/server/services/cats";
 
 export const metadata: Metadata = { title: "Карта курса" };
 
@@ -21,6 +23,7 @@ export default function MapPage() {
 
 async function ModuleList() {
   const user = await requireUser(["student"]);
+  if (!(await getCat(user.id))) redirect("/onboarding/cat"); // first visit: meet your cat
   const mods = await listModules(user.id);
   if (mods.length === 0) {
     return <p className="mt-10 text-ink-soft">Модули ещё не опубликованы. Загляни позже.</p>;
