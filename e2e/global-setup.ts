@@ -17,6 +17,8 @@ export default async function globalSetup() {
       await sql`insert into user_cats (user_id, spec) values (${id}, ${sql.json({ breed: "british" })}) on conflict (user_id) do nothing`;
     }
     await sql`delete from user_cats where user_id in (select id from "user" where email = 'student1@kotlid.local')`;
+    // demo teams (tasks, events, chat cascade); the audit log is append-only and stays
+    await sql`delete from teams where group_id in (select id from groups where name = 'Демо-группа')`;
   } finally {
     await sql.end();
   }

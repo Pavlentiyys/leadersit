@@ -1,0 +1,46 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { assertUser, AuthError } from "@/server/dal/session";
+import { addComment, chatMessages, createTask, moveTask, postMessage, taskDetails, TASK_STATUSES, updateTask } from "@/server/services/board";
+import { addPoints } from "@/server/services/teacher";
+import { createTeam, decideRequest, leaveTeam, requestToJoin, TeamError, type Actor } from "@/server/services/teams";
+import type { Role } from "@/server/auth";
+
+type R<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function run<T>(roles: Role[], fn: (a: Actor) => Promise<T>, revalidate?: string): Promise<R<T>> {
+  try {
+    const u = await assertUser(roles);
+    const data = await fn({ id: u.id, role: u.role as Role });
+    if (revalidate) revalidatePath(revalidate);
+    return { ok: true, data };
+  } catch (e) {
+    if (e instanceof TeamError) return { ok: false, error: e.message };
+    if (e instanceof z.ZodError) return { ok: false, error: e.issues[0]?.message ?? "Проверь поля" };
+    if (e instanceof AuthError) return { ok: false, error: "Сессия истекла — войди заново" };
+    throw e;
+  }
+}
+
+const id = z.string().min(1).max(64);
+
+export const createTeamAction = async (name: string) => run(["student"], (a) => createTeam(a, z.string().max(60).parse(name)).then(() => null), "/team");
+export const joinTeamAction = async (teamId: string) => run(["student"], (a) => requestToJoin(a, id.parse(teamId)).then(() => null), "/team");
+export const decideAction = async (requestId: string, approve: boolean) =>
+  run(["student", "teacher", "admin"], (a) => decideRequest(a, id.parse(requestId), approve).then((r) => ({ status: r.status, reasons: r.check.reasons })), "/team");
+export const leaveTeamAction = async () => run(["student"], (a) => leaveTeam(a).then(() => null), "/team");
+
+export const createTaskAction = async (teamId: string, input: unknown) => run(["student"], (a) => createTask(a, id.parse(teamId), input).then(() => null), "/team");
+export const moveTaskAction = async (taskId: string, to: string) =>
+  run(["student"], (a) => moveTask(a, id.parse(taskId), z.enum(TASK_STATUSES).parse(to)).then(() => null), "/team");
+export const updateTaskAction = async (taskId: string, input: unknown) => run(["student"], (a) => updateTask(a, id.parse(taskId), input).then(() => null), "/team");
+export const taskDetailsAction = async (taskId: string) => run(["student", "teacher", "admin"], (a) => taskDetails(a, id.parse(taskId)));
+export const commentAction = async (taskId: string, body: string) => run(["student"], (a) => addComment(a, id.parse(taskId), z.string().parse(body)));
+
+export const chatAction = async (teamId: string, afterIso?: string) =>
+  run(["student", "teacher", "admin"], (a) => chatMessages(a, id.parse(teamId), afterIso ? new Date(afterIso) : undefined));
+export const postMessageAction = async (teamId: string, body: string) => run(["student"], (a) => postMessage(a, id.parse(teamId), z.string().parse(body)).then(() => null));
+
+export const addPointsAction = async (studentId: string, points: number, reason: string) =>
+  run(["teacher", "admin"], (a) => addPoints(a, id.parse(studentId), z.number().int().parse(points), z.string().parse(reason)).then((r) => ({ rating: r.rating })), "/teacher");

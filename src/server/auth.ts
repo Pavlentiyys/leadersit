@@ -74,7 +74,17 @@ export const auth = betterAuth({
       }
     }),
   },
-  rateLimit: { enabled: true, storage: "database" },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    // Limits are per IP. A university classroom shares one NAT address and everyone signs in at
+    // the start of a class, so the default (3 per 10 s) would lock students out.
+    customRules: {
+      "/sign-in/email": { window: 60, max: 60 },
+      "/request-password-reset": { window: 60, max: 10 },
+      "/send-verification-email": { window: 60, max: 10 },
+    },
+  },
   telemetry: { enabled: false },
   plugins: [nextCookies()], // must stay last
 });

@@ -22,6 +22,20 @@
       "when": 1796382004380,
       "tag": "0002_immutability",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796387157990,
+      "tag": "0003_panoramic_namor",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796387159044,
+      "tag": "0004_team_journals",
+      "breakpoints": true
     }
   ]
 }

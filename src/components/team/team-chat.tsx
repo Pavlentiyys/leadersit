@@ -1,0 +1,82 @@
+"use client";
+import { Eye } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { chatAction, postMessageAction } from "@/actions/team";
+
+type Msg = { id: string; body: string; at: Date | string; authorId: string | null; author: string | null };
+const tf = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
+
+/** Team chat with history. v1 refreshes by polling every 4 s (SSE/LISTEN-NOTIFY is a later upgrade). */
+export function TeamChat({ teamId, me, readOnly = false }: { teamId: string; me: string; readOnly?: boolean }) {
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => {
+      const r = await chatAction(teamId);
+      if (alive && r.ok) setMsgs(r.data);
+    };
+    void pull();
+    const t = setInterval(pull, 4000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [teamId]);
+  useEffect(() => {
+    // scrollIntoView returns a Promise in current Chrome — never return it from an effect
+    void end.current?.scrollIntoView({ block: "nearest" });
+  }, [msgs.length]);
+
+  return (
+    <div className="flex max-w-3xl flex-col rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
+      <p className="flex items-center gap-2 border-b border-ink-pool/10 px-5 py-3 text-sm text-ink-soft">
+        <Eye size={18} weight="bold" className="shrink-0" /> Переписку команды видит преподаватель курса.
+      </p>
+      <ol className="flex h-[50dvh] flex-col gap-3 overflow-y-auto px-5 py-4" aria-live="polite" aria-label="Сообщения команды">
+        {msgs.length === 0 ? <li className="text-ink-soft">Сообщений пока нет — начни обсуждение.</li> : null}
+        {msgs.map((m) => {
+          const mine = m.authorId === me;
+          return (
+            <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-ink-pool text-on-ink" : "self-start bg-paper-deep text-ink"}`}>
+              <p className={`text-xs ${mine ? "text-on-ink/80" : "text-ink-soft"}`}>
+                {mine ? "ты" : m.author} · {tf.format(new Date(m.at))}
+              </p>
+              <p className="whitespace-pre-wrap">{m.body}</p>
+            </li>
+          );
+        })}
+        <div ref={end} />
+      </ol>
+      {readOnly ? null : (
+        <form
+          className="flex gap-2 border-t border-ink-pool/10 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              setError(null);
+              const r = await postMessageAction(teamId, text);
+              if (!r.ok) return setError(r.error);
+              setText("");
+              const fresh = await chatAction(teamId);
+              if (fresh.ok) setMsgs(fresh.data);
+            });
+          }}
+        >
+          <label htmlFor="chat-input" className="sr-only">
+            Сообщение
+          </label>
+          <input id="chat-input" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Сообщение команде" maxLength={2000} />
+          <button type="submit" className="btn-ink shrink-0" disabled={pending || !text.trim()}>
+            Отправить
+          </button>
+        </form>
+      )}
+      {error ? <p className="px-5 pb-3 text-danger" role="alert">{error}</p> : null}
+    </div>
+  );
+}

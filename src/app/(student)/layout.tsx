@@ -10,9 +10,15 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-[100dvh] flex-col">
       <header className="sticky top-0 z-20 border-b border-ink-pool/10 bg-paper/92 backdrop-blur-[3px]">
         <div className="mx-auto flex h-16 w-full max-w-[90rem] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-          <Link href="/map" aria-label="Карта курса">
-            <Wordmark />
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link href="/map" aria-label="Карта курса">
+              <Wordmark />
+            </Link>
+            <nav className="hidden items-center gap-1 sm:flex" aria-label="Разделы">
+              <Link href="/map" className="rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-ink-pool/6">Курс</Link>
+              <Link href="/team" className="rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-ink-pool/6">Команда</Link>
+            </nav>
+          </div>
           <Suspense fallback={<div className="h-9 w-48 animate-pulse rounded-full bg-ink-pool/8" />}>
             <Hud />
           </Suspense>

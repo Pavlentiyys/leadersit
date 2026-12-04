@@ -1,0 +1,216 @@
+import "server-only";
+import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
+import { checkTeam, studyRating, teamHealth, TEAM_MAX } from "@/domain/progress";
+import type { Role } from "@/server/auth";
+import { db } from "@/server/db";
+import {
+  auditLog,
+  enrollments,
+  groupTeachers,
+  scoreEvents,
+  settings,
+  teamJoinRequests,
+  teamMembers,
+  teams,
+  user,
+} from "@/server/db/schema";
+import { listModules } from "./attempts";
+
+export class TeamError extends Error {
+  constructor(public code: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RULES", message: string) {
+    super(message);
+  }
+}
+
+export type Actor = { id: string; role: Role };
+
+/* ───────── audit ───────── */
+
+export async function audit(actorId: string | null, action: string, entity: string, entityId: string | null, groupId: string | null, meta?: Record<string, unknown>) {
+  await db.insert(auditLog).values({ actorId, action, entity, entityId, groupId, meta });
+}
+
+/* ───────── rating (ТЗ: средний балл модулей ± баллы преподавателя) ───────── */
+
+export async function teamThreshold(): Promise<number> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, "team_threshold")).limit(1);
+  return typeof row?.value === "number" ? row.value : 50;
+}
+
+export async function ratingFor(userId: string): Promise<number> {
+  const mods = await listModules(userId);
+  const open = mods.filter((m) => m.access.state === "open").map((m) => m.best);
+  const [{ pts }] = await db.select({ pts: sum(scoreEvents.points) }).from(scoreEvents).where(eq(scoreEvents.userId, userId));
+  return studyRating({ openModuleBest: open, teacherPoints: Number(pts ?? 0) });
+}
+
+/* ───────── access ───────── */
+
+async function groupOf(userId: string) {
+  const [e] = await db.select({ groupId: enrollments.groupId }).from(enrollments).where(eq(enrollments.userId, userId)).limit(1);
+  return e?.groupId ?? null;
+}
+
+/** Students: only their own team. Teachers: teams of groups they teach. Admins: all. (TC-06) */
+export async function assertTeamAccess(actor: Actor, teamId: string) {
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1);
+  if (!team) throw new TeamError("NOT_FOUND", "Команда не найдена");
+  if (actor.role === "admin") return team;
+  if (actor.role === "teacher") {
+    const [t] = await db.select().from(groupTeachers).where(and(eq(groupTeachers.groupId, team.groupId), eq(groupTeachers.teacherId, actor.id))).limit(1);
+    if (t) return team;
+  } else {
+    const [m] = await db.select().from(teamMembers).where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, actor.id))).limit(1);
+    if (m) return team;
+  }
+  throw new TeamError("FORBIDDEN", "Нет доступа к этой команде");
+}
+
+/* ───────── read models ───────── */
+
+export type TeamMemberView = { userId: string; nickname: string; name: string | null; teamRole: string; rating: number; isLeader: boolean };
+
+export async function teamMembersView(teamId: string, withNames: boolean): Promise<TeamMemberView[]> {
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  const rows = await db
+    .select({ userId: teamMembers.userId, teamRole: teamMembers.teamRole, nickname: user.nickname, name: user.name })
+    .from(teamMembers)
+    .innerJoin(user, eq(user.id, teamMembers.userId))
+    .where(eq(teamMembers.teamId, teamId))
+    .orderBy(asc(teamMembers.joinedAt));
+  return Promise.all(
+    rows.map(async (r) => ({
+      userId: r.userId,
+      nickname: r.nickname ?? "—",
+      name: withNames ? r.name : null,
+      teamRole: r.teamRole,
+      rating: await ratingFor(r.userId),
+      isLeader: team.leaderId === r.userId,
+    })),
+  );
+}
+
+export async function myTeam(userId: string) {
+  const [m] = await db.select({ teamId: teamMembers.teamId }).from(teamMembers).where(eq(teamMembers.userId, userId)).limit(1);
+  if (!m) return null;
+  const [team] = await db.select().from(teams).where(eq(teams.id, m.teamId));
+  return team;
+}
+
+/** Teams of the student's group that are still accepting members, with my pending request if any. */
+export async function openTeamsForStudent(userId: string) {
+  const groupId = await groupOf(userId);
+  if (!groupId) return [];
+  const list = await db.select().from(teams).where(eq(teams.groupId, groupId)).orderBy(asc(teams.createdAt));
+  const counts = await db
+    .select({ teamId: teamMembers.teamId, n: sql<number>`count(*)::int` })
+    .from(teamMembers)
+    .where(inArray(teamMembers.teamId, list.length ? list.map((t) => t.id) : ["00000000-0000-0000-0000-000000000000"]))
+    .groupBy(teamMembers.teamId);
+  const mine = await db.select().from(teamJoinRequests).where(and(eq(teamJoinRequests.userId, userId), eq(teamJoinRequests.status, "pending")));
+  return list.map((t) => ({ ...t, members: counts.find((c) => c.teamId === t.id)?.n ?? 0, requested: mine.some((r) => r.teamId === t.id) }));
+}
+
+/* ───────── commands ───────── */
+
+/** Re-evaluate a team after membership or rating changes (ТЗ 3.2–3.3). */
+async function refreshStatus(teamId: string) {
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  const members = await teamMembersView(teamId, false);
+  const threshold = await teamThreshold();
+  const ratings = members.map((m) => m.rating);
+  let status = team.status;
+  if (team.status === "forming") {
+    if (checkTeam(ratings, threshold).ok) status = "active";
+  } else {
+    // ТЗ 3.3: a formed team stays formed; below-threshold only raises a teacher warning
+    status = teamHealth(ratings, threshold) === "needs-adjustment" ? "needs_adjustment" : "active";
+  }
+  if (status !== team.status) {
+    await db.update(teams).set({ status }).where(eq(teams.id, teamId));
+    await audit(null, `team.status.${status}`, "team", teamId, team.groupId, { ratings, threshold });
+  }
+  return { status, check: checkTeam(ratings, threshold) };
+}
+
+export async function createTeam(actor: Actor, name: string) {
+  if (actor.role !== "student") throw new TeamError("FORBIDDEN", "Команды создают студенты");
+  const groupId = await groupOf(actor.id);
+  if (!groupId) throw new TeamError("RULES", "Ты не состоишь в учебной группе");
+  if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде — по правилам курса команда одна");
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (clean.length < 2 || clean.length > 40) throw new TeamError("RULES", "Название — от 2 до 40 символов");
+  const team = await db.transaction(async (tx) => {
+    const [t] = await tx.insert(teams).values({ groupId, name: clean, leaderId: actor.id }).returning();
+    await tx.insert(teamMembers).values({ teamId: t.id, userId: actor.id, teamRole: "лидер" });
+    await tx.update(teamJoinRequests).set({ status: "withdrawn" }).where(and(eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
+    return t;
+  });
+  await audit(actor.id, "team.created", "team", team.id, groupId, { name: clean });
+  return team;
+}
+
+export async function requestToJoin(actor: Actor, teamId: string) {
+  if (actor.role !== "student") throw new TeamError("FORBIDDEN", "Заявки подают студенты");
+  if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде");
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!team || team.groupId !== (await groupOf(actor.id))) throw new TeamError("NOT_FOUND", "Команда не найдена в твоей группе");
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, teamId));
+  if (n >= TEAM_MAX) throw new TeamError("RULES", `В команде уже ${TEAM_MAX} человек — это максимум`);
+  const [existing] = await db.select().from(teamJoinRequests).where(and(eq(teamJoinRequests.teamId, teamId), eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
+  if (existing) return existing;
+  const [req] = await db.insert(teamJoinRequests).values({ teamId, userId: actor.id }).returning();
+  await audit(actor.id, "team.join_requested", "team", teamId, team.groupId);
+  return req;
+}
+
+/** The leader or a teacher of the group approves/rejects (ТЗ 3.3). Approval re-checks the rules. */
+export async function decideRequest(actor: Actor, requestId: string, approve: boolean) {
+  const [req] = await db.select().from(teamJoinRequests).where(eq(teamJoinRequests.id, requestId));
+  if (!req || req.status !== "pending") throw new TeamError("NOT_FOUND", "Заявка не найдена или уже рассмотрена");
+  const team = await assertTeamAccess(actor, req.teamId);
+  if (actor.role === "student" && team.leaderId !== actor.id) throw new TeamError("FORBIDDEN", "Решать по заявкам может лидер команды или преподаватель");
+
+  if (approve) {
+    await db.transaction(async (tx) => {
+      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, req.teamId));
+      if (n >= TEAM_MAX) throw new TeamError("RULES", `В команде уже ${TEAM_MAX} человек`);
+      await tx.insert(teamMembers).values({ teamId: req.teamId, userId: req.userId }); // unique: one team per student
+      await tx.update(teamJoinRequests).set({ status: "approved", decidedBy: actor.id, decidedAt: new Date() }).where(eq(teamJoinRequests.id, requestId));
+      await tx.update(teamJoinRequests).set({ status: "withdrawn" }).where(and(eq(teamJoinRequests.userId, req.userId), eq(teamJoinRequests.status, "pending")));
+    }).catch((e) => {
+      if ((e as { code?: string; cause?: { code?: string } })?.cause?.code === "23505") throw new TeamError("CONFLICT", "Этот студент уже вступил в другую команду");
+      throw e;
+    });
+  } else {
+    await db.update(teamJoinRequests).set({ status: "rejected", decidedBy: actor.id, decidedAt: new Date() }).where(eq(teamJoinRequests.id, requestId));
+  }
+  await audit(actor.id, approve ? "team.join_approved" : "team.join_rejected", "team", req.teamId, team.groupId, { userId: req.userId });
+  return refreshStatus(req.teamId);
+}
+
+export async function leaveTeam(actor: Actor) {
+  const team = await myTeam(actor.id);
+  if (!team) throw new TeamError("NOT_FOUND", "Ты не в команде");
+  await db.delete(teamMembers).where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, actor.id)));
+  if (team.leaderId === actor.id) {
+    const [next] = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id)).orderBy(asc(teamMembers.joinedAt)).limit(1);
+    await db.update(teams).set({ leaderId: next?.userId ?? null }).where(eq(teams.id, team.id));
+  }
+  await audit(actor.id, "team.left", "team", team.id, team.groupId);
+  return refreshStatus(team.id);
+}
+
+export async function pendingRequests(teamId: string) {
+  return db
+    .select({ id: teamJoinRequests.id, userId: teamJoinRequests.userId, nickname: user.nickname, createdAt: teamJoinRequests.createdAt })
+    .from(teamJoinRequests)
+    .innerJoin(user, eq(user.id, teamJoinRequests.userId))
+    .where(and(eq(teamJoinRequests.teamId, teamId), eq(teamJoinRequests.status, "pending")))
+    .orderBy(asc(teamJoinRequests.createdAt));
+}
+
+export async function teamCheck(teamId: string) {
+  const members = await teamMembersView(teamId, false);
+  return checkTeam(members.map((m) => m.rating), await teamThreshold());
+}

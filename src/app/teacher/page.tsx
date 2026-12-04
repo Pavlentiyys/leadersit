@@ -1,10 +1,127 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { RoleHome } from "@/components/role-home";
+import { Wordmark } from "@/components/brand";
+import { SignOutButton } from "@/components/sign-out-button";
+import { PointsForm } from "@/components/teacher/points-form";
+import type { Role } from "@/server/auth";
+import { requireUser } from "@/server/dal/session";
+import { groupActivity, groupStudents, groupTeams, teacherGroups } from "@/server/services/teacher";
+import { teamCheck } from "@/server/services/teams";
 
-export default function TeacherHome() {
+export const metadata: Metadata = { title: "Кабинет преподавателя" };
+const tf = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
+
+export default function TeacherPage() {
   return (
-    <Suspense>
-      <RoleHome roles={["teacher", "admin"]} title="Кабинет преподавателя (скоро)" />
-    </Suspense>
+    <div className="min-h-[100dvh]">
+      <header className="border-b border-ink-pool/10 bg-paper">
+        <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between px-5 sm:px-8 lg:px-12">
+          <Wordmark />
+          <SignOutButton />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[90rem] px-5 py-8 sm:px-8 lg:px-12">
+        <h1 className="font-display text-4xl font-bold text-ink-pool">Кабинет преподавателя</h1>
+        <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
+          <Groups />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  "team.created": "создал(а) команду",
+  "team.join_requested": "подал(а) заявку в команду",
+  "team.join_approved": "принял(а) заявку",
+  "team.join_rejected": "отклонил(а) заявку",
+  "team.left": "вышел(ла) из команды",
+  "team.status.active": "команда начала работу",
+  "team.status.needs_adjustment": "команде нужна корректировка",
+  "task.created": "создал(а) задачу",
+  "task.moved": "перенёс(ла) задачу",
+  "task.edited": "изменил(а) задачу",
+  "score.added": "начислил(а) баллы",
+};
+
+async function Groups() {
+  const u = await requireUser(["teacher", "admin"]);
+  const actor = { id: u.id, role: u.role as Role };
+  const gs = await teacherGroups(actor);
+  if (!gs.length) return <p className="mt-6 text-ink-soft">За вами пока не закреплено ни одной группы.</p>;
+  const activity = await groupActivity(actor, gs.map((g) => g.id), 60);
+
+  return (
+    <div className="mt-8 flex flex-col gap-14">
+      {await Promise.all(
+        gs.map(async (g) => {
+          const [students, teams] = await Promise.all([groupStudents(actor, g.id), groupTeams(actor, g.id)]);
+          const checks = await Promise.all(teams.map((t) => teamCheck(t.id)));
+          return (
+            <section key={g.id}>
+              <h2 className="font-display text-3xl font-bold text-ink-pool">{g.name}</h2>
+              <div className="mt-5 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                <div className="overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
+                  <table className="w-full text-left text-[0.95rem]">
+                    <caption className="sr-only">Студенты группы {g.name}</caption>
+                    <thead className="border-b border-ink-pool/10 text-sm text-ink-soft">
+                      <tr>
+                        <th className="px-4 py-3 font-semibold">Студент</th>
+                        <th className="px-4 py-3 font-semibold">Ник</th>
+                        <th className="px-4 py-3 text-right font-semibold">Рейтинг</th>
+                        <th className="px-4 py-3 font-semibold">Баллы</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {students.map((s) => (
+                        <tr key={s.id} className="border-b border-ink-pool/6 last:border-0">
+                          <td className="px-4 py-2.5 text-ink">{s.name}</td>
+                          <td className="px-4 py-2.5 text-ink-soft">{s.nickname}</td>
+                          <td className="px-4 py-2.5 text-right font-semibold text-ink tnum">{s.rating}</td>
+                          <td className="px-4 py-2.5">
+                            <PointsForm studentId={s.id} name={s.name} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl font-bold text-ink-pool">Команды</h3>
+                  {teams.length === 0 ? <p className="mt-2 text-ink-soft">Команды ещё не созданы.</p> : null}
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {teams.map((t, i) => (
+                      <li key={t.id} className="rounded-2xl bg-paper px-4 py-3 shadow-sheet">
+                        <Link href={`/teacher/teams/${t.id}`} className="font-display text-lg font-bold text-ink underline">
+                          {t.name}
+                        </Link>
+                        <p className="text-sm text-ink-soft">
+                          {t.status === "active" ? "работает" : t.status === "forming" ? "собирается" : "требует корректировки"} · средний рейтинг {checks[i].average.toLocaleString("ru-RU")}
+                        </p>
+                        {checks[i].reasons.length && t.status !== "forming" ? <p className="mt-1 text-sm font-semibold text-danger">⚠ {checks[i].reasons.join(" ")}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          );
+        }),
+      )}
+      <section>
+        <h2 className="font-display text-3xl font-bold text-ink-pool">Журнал действий</h2>
+        <ol className="mt-4 flex flex-col gap-1.5 rounded-[var(--radius-sheet)] bg-paper p-5 text-[0.95rem] shadow-sheet">
+          {activity.length === 0 ? <li className="text-ink-soft">Пока пусто.</li> : null}
+          {activity.map((a) => (
+            <li key={a.id} className="text-ink">
+              <span className="text-ink-soft tnum">{tf.format(a.at)}</span> · <b>{a.actorName ?? "система"}</b> {ACTION_LABEL[a.action] ?? a.action}
+              {a.meta && "number" in a.meta ? ` #${String(a.meta.number)}` : ""}
+              {a.meta && "points" in a.meta ? ` ${Number(a.meta.points) > 0 ? "+" : ""}${String(a.meta.points)} («${String(a.meta.reason)}»)` : ""}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
   );
 }
