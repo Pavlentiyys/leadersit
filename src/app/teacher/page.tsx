@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
+import { InvitesPanel, SchedulePanel } from "@/components/teacher/group-admin";
 import { PointsForm } from "@/components/teacher/points-form";
 import type { Role } from "@/server/auth";
 import { requireUser } from "@/server/dal/session";
-import { groupActivity, groupStudents, groupTeams, teacherGroups } from "@/server/services/teacher";
+import { headers } from "next/headers";
+import { groupActivity, groupSchedule, groupStudents, groupTeams, listInvites, teacherGroups } from "@/server/services/teacher";
 import { teamCheck } from "@/server/services/teams";
 
 export const metadata: Metadata = { title: "Кабинет преподавателя" };
@@ -43,6 +45,10 @@ const ACTION_LABEL: Record<string, string> = {
   "task.moved": "перенёс(ла) задачу",
   "task.edited": "изменил(а) задачу",
   "score.added": "начислил(а) баллы",
+  "invite.created": "создал(а) код приглашения",
+  "invite.revoked": "отозвал(а) код приглашения",
+  "schedule.set": "изменил(а) расписание модуля",
+  "gradebook.exported": "выгрузил(а) ведомость",
 };
 
 async function Groups() {
@@ -51,16 +57,31 @@ async function Groups() {
   const gs = await teacherGroups(actor);
   if (!gs.length) return <p className="mt-6 text-ink-soft">За вами пока не закреплено ни одной группы.</p>;
   const activity = await groupActivity(actor, gs.map((g) => g.id), 60);
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 
   return (
     <div className="mt-8 flex flex-col gap-14">
       {await Promise.all(
         gs.map(async (g) => {
-          const [students, teams] = await Promise.all([groupStudents(actor, g.id), groupTeams(actor, g.id)]);
+          const [students, teams, invites, schedule] = await Promise.all([groupStudents(actor, g.id), groupTeams(actor, g.id), listInvites(actor, g.id), groupSchedule(actor, g.id)]);
           const checks = await Promise.all(teams.map((t) => teamCheck(t.id)));
           return (
             <section key={g.id}>
-              <h2 className="font-display text-3xl font-bold text-ink-pool">{g.name}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-3xl font-bold text-ink-pool">{g.name}</h2>
+                <a href={`/teacher/groups/${g.id}/gradebook`} className="btn-line h-11 px-5" download>
+                  Скачать ведомость (CSV)
+                </a>
+              </div>
+              <div className="mt-5 grid gap-8 xl:grid-cols-2">
+                <InvitesPanel
+                  groupId={g.id}
+                  origin={origin}
+                  invites={invites.map((i) => ({ id: i.id, code: i.code, uses: i.uses, maxUses: i.maxUses, expiresAt: i.expiresAt?.toISOString() ?? null, revokedAt: i.revokedAt?.toISOString() ?? null }))}
+                />
+                <SchedulePanel groupId={g.id} slots={schedule.map((m) => ({ id: m.id, order: m.order, title: m.title, opensAt: m.opensAt?.toISOString() ?? null, deadlineAt: m.deadlineAt?.toISOString() ?? null }))} />
+              </div>
               <div className="mt-5 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <div className="overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
                   <table className="w-full text-left text-[0.95rem]">
