@@ -1,0 +1,63 @@
+"use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useActionState } from "react";
+import { registerAction, type RegisterState } from "@/actions/register";
+import { PD_CONSENT_TEXT } from "@/content/legal-text";
+import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
+import { PASSWORD_HINT, PASSWORD_MIN } from "@/lib/password";
+
+export function RegisterForm() {
+  const params = useSearchParams();
+  const [state, action, pending] = useActionState<RegisterState, FormData>(registerAction, null);
+
+  if (state?.ok) {
+    return (
+      <div className="flex flex-col gap-3">
+        <FormAlert tone="ok">Почти готово! Мы отправили письмо для подтверждения почты.</FormAlert>
+        <p className="text-ink-soft">Открой письмо и перейди по ссылке — после этого можно войти.</p>
+        <Link href="/login" className="font-semibold underline">
+          Ко входу
+        </Link>
+      </div>
+    );
+  }
+
+  const fieldErrors: Record<string, string> =
+    state && !state.ok ? ("fieldErrors" in state ? state.fieldErrors : state.field ? { [state.field]: state.message } : {}) : {};
+  const formError = state && !state.ok && !("fieldErrors" in state) && !state.field ? state.message : null;
+
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate>
+      {formError ? <FormAlert>{formError}</FormAlert> : null}
+      <Field label="Код группы" name="inviteCode" defaultValue={params.get("code") ?? ""} autoComplete="off" error={fieldErrors.inviteCode} required />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Имя" name="firstName" autoComplete="given-name" error={fieldErrors.firstName} required />
+        <Field label="Фамилия" name="lastName" autoComplete="family-name" error={fieldErrors.lastName} required />
+      </div>
+      <Field label="Ник для рейтинга" name="nickname" autoComplete="nickname" hint="Его видят одногруппники вместо имени" error={fieldErrors.nickname} required />
+      <Field label="Почта" name="email" type="email" autoComplete="email" error={fieldErrors.email} required />
+      <Field label="Пароль" name="password" type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={fieldErrors.password} required minLength={PASSWORD_MIN} />
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="consent" className="mt-0.5 size-5 shrink-0 accent-[var(--ink-pool)]" aria-describedby="consent-text" />
+        <span>
+          Согласен(на) на обработку персональных данных.{" "}
+          <details className="mt-1 text-ink-soft">
+            <summary className="cursor-pointer underline">Текст согласия</summary>
+            <p id="consent-text" className="mt-1">
+              {PD_CONSENT_TEXT}
+            </p>
+          </details>
+        </span>
+      </label>
+      {fieldErrors.consent ? <p className="-mt-2 text-sm text-danger">{fieldErrors.consent}</p> : null}
+      <SubmitButton pending={pending}>Создать аккаунт</SubmitButton>
+      <p className="text-center text-sm text-ink-soft">
+        Уже есть аккаунт?{" "}
+        <Link href="/login" className="font-semibold text-ink-pool underline">
+          Войти
+        </Link>
+      </p>
+    </form>
+  );
+}

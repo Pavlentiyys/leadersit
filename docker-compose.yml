@@ -1,0 +1,40 @@
+name: kotlid
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kotlid
+      POSTGRES_PASSWORD: kotlid
+      POSTGRES_DB: kotlid
+    ports:
+      - "54329:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kotlid -d kotlid"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    ports:
+      - "8025:8025" # web UI + API
+      - "1025:1025" # SMTP
+
+  app:
+    build: .
+    profiles: ["prod"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://kotlid:kotlid@postgres:5432/kotlid
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

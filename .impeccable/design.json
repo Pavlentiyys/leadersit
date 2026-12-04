@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "title": "Design System: Котлид",
+  "extensions": {
+    "colorMeta": {
+      "ink-pool": { "role": "primary", "displayName": "Ink Pool Indigo", "canonical": "oklch(31% 0.11 268)", "canvasHex": "#1b2b66", "tonalRamp": ["oklch(15% 0.088 268)", "oklch(26.4% 0.104 268)", "oklch(37.9% 0.100 268)", "oklch(49.3% 0.085 268)", "oklch(60.7% 0.069 268)", "oklch(72.1% 0.054 268)", "oklch(83.6% 0.037 268)", "oklch(95% 0.022 268)"] },
+      "coral": { "role": "secondary", "displayName": "Coral Drop", "canonical": "oklch(65% 0.165 38)", "canvasHex": "#df6a42", "meter": "Мораль", "tonalRamp": ["oklch(15% 0.062 38)", "oklch(26.4% 0.085 38)", "oklch(37.9% 0.109 38)", "oklch(49.3% 0.133 38)", "oklch(60.7% 0.156 38)", "oklch(72.1% 0.150 38)", "oklch(83.6% 0.127 38)", "oklch(95% 0.103 38)"] },
+      "saffron": { "role": "secondary", "displayName": "Saffron", "canonical": "oklch(79% 0.145 75)", "canvasHex": "#e5a93b", "meter": "Сроки", "tonalRamp": ["oklch(15% 0.029 75)", "oklch(26.4% 0.050 75)", "oklch(37.9% 0.071 75)", "oklch(49.3% 0.091 75)", "oklch(60.7% 0.112 75)", "oklch(72.1% 0.132 75)", "oklch(83.6% 0.137 75)", "oklch(95% 0.116 75)"] },
+      "tide": { "role": "tertiary", "displayName": "Tide Blue", "canonical": "oklch(53% 0.12 258)", "canvasHex": "#3c6bb3", "tonalRamp": ["oklch(15% 0.063 258)", "oklch(26.4% 0.080 258)", "oklch(37.9% 0.098 258)", "oklch(49.3% 0.115 258)", "oklch(60.7% 0.108 258)", "oklch(72.1% 0.091 258)", "oklch(83.6% 0.074 258)", "oklch(95% 0.057 258)"] },
+      "glacial": { "role": "tertiary", "displayName": "Glacial", "canonical": "oklch(81% 0.045 238)", "canvasHex": "#a9c5dc", "tonalRamp": ["oklch(15% 0.008 238)", "oklch(26.4% 0.014 238)", "oklch(37.9% 0.021 238)", "oklch(49.3% 0.027 238)", "oklch(60.7% 0.034 238)", "oklch(72.1% 0.040 238)", "oklch(83.6% 0.044 238)", "oklch(95% 0.037 238)"] },
+      "rinse": { "role": "tertiary", "displayName": "Rinse", "canonical": "oklch(22% 0.015 285)", "canvasHex": "#1d1b24", "tonalRamp": ["oklch(15% 0.014 285)", "oklch(26.4% 0.014 285)", "oklch(37.9% 0.012 285)", "oklch(49.3% 0.010 285)", "oklch(60.7% 0.008 285)", "oklch(72.1% 0.006 285)", "oklch(83.6% 0.003 285)", "oklch(95% 0.002 285)"] },
+      "paper": { "role": "neutral", "displayName": "Sized Paper", "canonical": "oklch(96.6% 0.012 85)", "canvasHex": "#f6f2ea", "tonalRamp": ["oklch(15% 0.002 85)", "oklch(26.4% 0.002 85)", "oklch(37.9% 0.003 85)", "oklch(49.3% 0.005 85)", "oklch(60.7% 0.007 85)", "oklch(72.1% 0.008 85)", "oklch(83.6% 0.010 85)", "oklch(95% 0.012 85)"] },
+      "paper-deep": { "role": "neutral", "displayName": "Deep Paper", "canonical": "oklch(93% 0.018 82)", "tonalRamp": ["oklch(15% 0.003 82)", "oklch(26.4% 0.003 82)", "oklch(37.9% 0.006 82)", "oklch(49.3% 0.008 82)", "oklch(60.7% 0.011 82)", "oklch(72.1% 0.013 82)", "oklch(83.6% 0.016 82)", "oklch(95% 0.017 82)"] },
+      "bath": { "role": "neutral", "displayName": "Bath Water", "canonical": "oklch(94.5% 0.02 230)", "canvasHex": "#e8eff3", "tonalRamp": ["oklch(15% 0.003 230)", "oklch(26.4% 0.003 230)", "oklch(37.9% 0.006 230)", "oklch(49.3% 0.009 230)", "oklch(60.7% 0.012 230)", "oklch(72.1% 0.014 230)", "oklch(83.6% 0.017 230)", "oklch(95% 0.020 230)"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(25% 0.06 268)", "tonalRamp": ["oklch(15% 0.053 268)", "oklch(26.4% 0.059 268)", "oklch(37.9% 0.050 268)", "oklch(49.3% 0.042 268)", "oklch(60.7% 0.033 268)", "oklch(72.1% 0.025 268)", "oklch(83.6% 0.016 268)", "oklch(95% 0.009 268)"] },
+      "ink-soft": { "role": "neutral", "displayName": "Soft Ink", "canonical": "oklch(42% 0.05 265)", "tonalRamp": ["oklch(15% 0.033 265)", "oklch(26.4% 0.040 265)", "oklch(37.9% 0.048 265)", "oklch(49.3% 0.046 265)", "oklch(60.7% 0.038 265)", "oklch(72.1% 0.031 265)", "oklch(83.6% 0.024 265)", "oklch(95% 0.017 265)"] },
+      "on-ink": { "role": "neutral", "displayName": "On Ink", "canonical": "oklch(97% 0.01 85)", "tonalRamp": ["oklch(15% 0.002 85)", "oklch(26.4% 0.002 85)", "oklch(37.9% 0.003 85)", "oklch(49.3% 0.004 85)", "oklch(60.7% 0.006 85)", "oklch(72.1% 0.007 85)", "oklch(83.6% 0.008 85)", "oklch(95% 0.010 85)"] },
+      "danger": { "role": "neutral", "displayName": "Danger", "canonical": "oklch(52% 0.18 28)", "tonalRamp": ["oklch(15% 0.097 28)", "oklch(26.4% 0.122 28)", "oklch(37.9% 0.148 28)", "oklch(49.3% 0.175 28)", "oklch(60.7% 0.160 28)", "oklch(72.1% 0.135 28)", "oklch(83.6% 0.108 28)", "oklch(95% 0.083 28)"] },
+      "ok": { "role": "neutral", "displayName": "Ok", "canonical": "oklch(50% 0.11 160)", "tonalRamp": ["oklch(15% 0.062 160)", "oklch(26.4% 0.077 160)", "oklch(37.9% 0.094 160)", "oklch(49.3% 0.109 160)", "oklch(60.7% 0.096 160)", "oklch(72.1% 0.079 160)", "oklch(83.6% 0.064 160)", "oklch(95% 0.048 160)"] }
+    },
+    "meterPigments": [
+      { "meter": "Мораль", "id": "morale", "token": "coral" },
+      { "meter": "Доверие", "id": "trust", "token": "ink-pool" },
+      { "meter": "Сроки", "id": "deadline", "token": "saffron" }
+    ],
+    "sheetPalettes": {
+      "tide": ["ink-pool", "tide", "glacial", "paper", "coral"],
+      "dusk": ["ink-pool", "coral", "paper", "saffron", "tide"],
+      "saffron": ["saffron", "paper", "coral", "ink-pool", "glacial"],
+      "glacier": ["glacial", "paper", "tide", "ink-pool", "saffron"]
+    },
+    "sheetStyles": [
+      { "name": "rings", "purpose": "Jittered grid of concentric drops, one rake wave, three loose stylus strokes, spatter. Interactive hero bath and ring-style prints." },
+      { "name": "combed", "purpose": "Taraklı: ring field raked by alternating parallel tines plus a cross wave. Auth panel, indigo band, marbled button and lettering fills." },
+      { "name": "stone", "purpose": "Battal: crowded stones edge to edge, one wave. Scenario bath and stone-style prints." }
+    ],
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The single page-level h1, with marbled lettering. Auth titles at clamp(2.2rem, 4vw, 3rem)." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings in ink pool, balanced wrap." },
+      "title": { "displayName": "Title", "purpose": "Sub-sections, feature names, module titles." },
+      "narrative": { "displayName": "Narrative", "purpose": "In-world scenario prose." },
+      "numeral": { "displayName": "Numeral", "purpose": "Meter values and module numbers, tabular." },
+      "body": { "displayName": "Body", "purpose": "Section copy, max about 36-44rem." },
+      "label": { "displayName": "Label", "purpose": "Field labels, chips, captions; sentence case." },
+      "button": { "displayName": "Button", "purpose": "Pill button labels." }
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 1px 1px oklch(31% 0.11 268 / 0.06), 0 10px 30px -12px oklch(31% 0.11 268 / 0.28)", "purpose": "Paper sheets, meter tiles, module prints, hero bath, chip tray." },
+      { "name": "pill-lift", "value": "0 1px 0 oklch(100% 0 0 / 0.18) inset, 0 8px 20px -10px oklch(31% 0.11 268 / 0.7)", "purpose": "Ink button at rest." },
+      { "name": "pill-lift-hover", "value": "0 1px 0 oklch(100% 0 0 / 0.18) inset, 0 0 0 4px oklch(65% 0.165 38 / 0.35), 0 12px 24px -10px oklch(31% 0.11 268 / 0.7)", "purpose": "Ink button hover: rises with a coral halo." },
+      { "name": "field-focus", "value": "0 0 0 4px oklch(65% 0.165 38 / 0.3)", "purpose": "Field focus halo." },
+      { "name": "focus-outline", "value": "outline: 3px solid var(--coral); outline-offset: 3px", "purpose": "Global :focus-visible." },
+      { "name": "cat-cast", "value": "drop-shadow(0 8px 14px rgba(27,43,102,0.35))", "purpose": "Mascot sitting on a bath edge." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "All UI state transitions at 160ms." },
+      { "name": "drop-grow", "value": "520ms, eased 1 - (1 - t)^4", "purpose": "A pigment drop growing in the bath, pushing all ink outward." },
+      { "name": "effect-stagger", "value": "260ms", "purpose": "Delay between successive effect drops after a scenario choice." },
+      { "name": "tail-comb", "value": "gsap power3.out 0.22s, then elastic.out(1, 0.45) 0.9s", "purpose": "Cat tail leans into a comb stroke and settles." },
+      { "name": "tail-flick", "value": "gsap power2.out 0.14s, then elastic.out(1, 0.4) 0.8s", "purpose": "Cat tail flick on each drop." },
+      { "name": "reduced-motion", "value": "transitions 0.01ms; drops land instantly; tail still", "purpose": "prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ink Pill Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Primary action: marbled indigo pill (solid ink pool until the engine sheet loads).",
+      "html": "<button class=\"ds-btn-ink\">Вступить <svg width=\"22\" height=\"22\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 16c3-4 6 4 9 0s6 4 9 0\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"26\" cy=\"16\" r=\"3.6\" stroke=\"currentColor\" stroke-width=\"2.4\"/></svg></button>",
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; justify-content: center; gap: 0.6em; height: 3.25rem; padding: 0 1.6rem; border: none; border-radius: 999px; background: var(--ink-pool, oklch(31% 0.11 268)); color: var(--on-ink, oklch(97% 0.01 85)); font-family: Onest, system-ui, sans-serif; font-size: 1rem; font-weight: 650; letter-spacing: 0.01em; cursor: pointer; box-shadow: 0 1px 0 oklch(100% 0 0 / 0.18) inset, 0 8px 20px -10px oklch(31% 0.11 268 / 0.7); transition: transform 160ms cubic-bezier(0.16,1,0.3,1), box-shadow 160ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-ink:hover { transform: translateY(-1px); box-shadow: 0 1px 0 oklch(100% 0 0 / 0.18) inset, 0 0 0 4px oklch(65% 0.165 38 / 0.35), 0 12px 24px -10px oklch(31% 0.11 268 / 0.7); } .ds-btn-ink:active { transform: translateY(1px) scale(0.99); } .ds-btn-ink:focus-visible { outline: 3px solid oklch(65% 0.165 38); outline-offset: 3px; }"
+    },
+    {
+      "name": "Line Pill Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary action, e.g. «Войти» in the header.",
+      "html": "<button class=\"ds-btn-line\">Войти</button>",
+      "css": ".ds-btn-line { display: inline-flex; align-items: center; justify-content: center; height: 3.25rem; padding: 0 1.4rem; border-radius: 999px; border: 1.5px solid oklch(31% 0.11 268); background: transparent; color: oklch(31% 0.11 268); font-family: Onest, system-ui, sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-line:hover { background: oklch(31% 0.11 268 / 0.06); } .ds-btn-line:focus-visible { outline: 3px solid oklch(65% 0.165 38); outline-offset: 3px; }"
+    },
+    {
+      "name": "Field with Ring Marker",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text field with a drop-ring marker that fills coral on focus or when filled.",
+      "html": "<label class=\"ds-field-label\">Почта<span class=\"ds-field-wrap\"><input class=\"ds-field\" placeholder=\" \" /><span class=\"ds-field-ring\"></span></span></label>",
+      "css": ".ds-field-label { display: flex; flex-direction: column; gap: 6px; font-family: Onest, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; color: oklch(25% 0.06 268); max-width: 28rem; } .ds-field-wrap { position: relative; display: block; } .ds-field { height: 3.25rem; width: 100%; border-radius: 14px; border: 1.5px solid oklch(31% 0.11 268 / 0.35); background: oklch(100% 0 0 / 0.75); padding: 0 2.75rem 0 1rem; color: oklch(25% 0.06 268); font: 400 1rem Onest, system-ui, sans-serif; transition: border-color 160ms cubic-bezier(0.16,1,0.3,1), box-shadow 160ms cubic-bezier(0.16,1,0.3,1); } .ds-field:hover { border-color: oklch(31% 0.11 268 / 0.6); } .ds-field:focus-visible { outline: none; border-color: oklch(31% 0.11 268); box-shadow: 0 0 0 4px oklch(65% 0.165 38 / 0.3); } .ds-field-ring { position: absolute; right: 0.95rem; top: 50%; transform: translateY(-50%); width: 1.1rem; height: 1.1rem; border-radius: 999px; border: 1.5px solid oklch(31% 0.11 268 / 0.4); pointer-events: none; transition: border-color 160ms; } .ds-field-ring::after { content: \"\"; position: absolute; inset: 3px; border-radius: 999px; background: transparent; transition: background-color 160ms; } .ds-field:focus-visible + .ds-field-ring, .ds-field:not(:placeholder-shown) + .ds-field-ring { border-color: oklch(65% 0.165 38); } .ds-field:focus-visible + .ds-field-ring::after, .ds-field:not(:placeholder-shown) + .ds-field-ring::after { background: oklch(65% 0.165 38); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Ring mark wordmark, quiet pill anchors, line button.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-wordmark\"><svg width=\"36\" height=\"36\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"20\" r=\"19\" fill=\"oklch(31% 0.11 268)\"/><circle cx=\"20\" cy=\"20\" r=\"14.5\" fill=\"oklch(96.6% 0.012 85)\"/><circle cx=\"20\" cy=\"20\" r=\"11.5\" fill=\"oklch(53% 0.12 258)\"/><circle cx=\"20\" cy=\"20\" r=\"8\" fill=\"oklch(96.6% 0.012 85)\"/><circle cx=\"20\" cy=\"20\" r=\"5.5\" fill=\"oklch(65% 0.165 38)\"/></svg>Котлид</span><span class=\"ds-nav-links\"><a href=\"#\">Как это устроено</a><a href=\"#\">Модули</a><a href=\"#\" class=\"ds-nav-btn\">Войти</a></span></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; background: oklch(96.6% 0.012 85); } .ds-wordmark { display: inline-flex; align-items: center; gap: 10px; font-family: Alegreya, Georgia, serif; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1; color: oklch(31% 0.11 268); } .ds-nav-links { display: flex; align-items: center; gap: 12px; } .ds-nav-links a { padding: 8px 12px; border-radius: 999px; font: 500 0.95rem Onest, system-ui, sans-serif; color: oklch(25% 0.06 268); text-decoration: none; transition: background-color 160ms; } .ds-nav-links a:hover { background: oklch(31% 0.11 268 / 0.06); } .ds-nav-links a:focus-visible { outline: 3px solid oklch(65% 0.165 38); outline-offset: 3px; } .ds-nav-links .ds-nav-btn { height: 2.75rem; display: inline-flex; align-items: center; padding: 0 1.25rem; border: 1.5px solid oklch(31% 0.11 268); color: oklch(31% 0.11 268); font-weight: 600; }"
+    },
+    {
+      "name": "Pigment Chips",
+      "kind": "chip",
+      "refersTo": "pigment-chip",
+      "description": "Meter pigment selector on the bath edge; each chip owns one meter pigment.",
+      "html": "<div class=\"ds-chip-tray\"><button class=\"ds-chip\" aria-pressed=\"true\"><span class=\"ds-chip-dot\" style=\"background:#df6a42\"><span></span></span>Мораль</button><button class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-chip-dot\" style=\"background:#1b2b66\"><span></span></span>Доверие</button><button class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-chip-dot\" style=\"background:#e5a93b\"><span></span></span>Сроки</button></div>",
+      "css": ".ds-chip-tray { display: inline-flex; gap: 6px; padding: 6px; border-radius: 999px; background: oklch(96.6% 0.012 85 / 0.95); box-shadow: 0 1px 1px oklch(31% 0.11 268 / 0.06), 0 10px 30px -12px oklch(31% 0.11 268 / 0.28); } .ds-chip { display: flex; align-items: center; gap: 8px; height: 2.5rem; padding: 0 14px 0 6px; border: none; border-radius: 999px; background: transparent; color: oklch(25% 0.06 268); font: 600 0.875rem Onest, system-ui, sans-serif; cursor: pointer; transition: background-color 160ms; } .ds-chip:hover { background: oklch(31% 0.11 268 / 0.08); } .ds-chip[aria-pressed=\"true\"] { background: oklch(31% 0.11 268); color: oklch(97% 0.01 85); } .ds-chip:focus-visible { outline: 3px solid oklch(65% 0.165 38); outline-offset: 3px; } .ds-chip-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; } .ds-chip-dot span { width: 12px; height: 12px; border-radius: 999px; border: 2px solid oklch(96.6% 0.012 85 / 0.9); }"
+    },
+    {
+      "name": "Paper Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Content sheet resting over the bath.",
+      "html": "<div class=\"ds-sheet\"><h3>Потом — своя команда</h3><p>С девятой недели вы собираетесь в команды по 3–5 человек.</p></div>",
+      "css": ".ds-sheet { max-width: 30rem; padding: 32px; border-radius: 18px; background: oklch(96.6% 0.012 85); color: oklch(25% 0.06 268); box-shadow: 0 1px 1px oklch(31% 0.11 268 / 0.06), 0 10px 30px -12px oklch(31% 0.11 268 / 0.28); } .ds-sheet h3 { margin: 0; font: 800 2rem/1.02 Alegreya, Georgia, serif; letter-spacing: -0.02em; color: oklch(31% 0.11 268); } .ds-sheet p { margin: 16px 0 0; font: 400 1.125rem/1.625 Onest, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Scenario Choice",
+      "kind": "custom",
+      "refersTo": "choice",
+      "description": "Irreversible decision tile with a numbered ring badge.",
+      "html": "<div class=\"ds-choices\"><button class=\"ds-choice\" aria-pressed=\"true\"><span class=\"ds-choice-n\">1</span>Проведу 1:1 с каждым за два дня</button><button class=\"ds-choice\"><span class=\"ds-choice-n\">2</span>На стендапе объявлю новый процесс</button></div>",
+      "css": ".ds-choices { display: flex; flex-direction: column; gap: 10px; max-width: 32rem; } .ds-choice { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid oklch(31% 0.11 268 / 0.25); background: oklch(100% 0 0 / 0.6); color: oklch(25% 0.06 268); font: 500 1.05rem Onest, system-ui, sans-serif; text-align: left; cursor: pointer; transition: background-color 160ms, border-color 160ms; } .ds-choice:hover { border-color: oklch(31% 0.11 268 / 0.6); } .ds-choice:focus-visible { outline: 3px solid oklch(65% 0.165 38); outline-offset: 3px; } .ds-choice[aria-pressed=\"true\"] { background: oklch(31% 0.11 268); border-color: oklch(31% 0.11 268); color: oklch(97% 0.01 85); } .ds-choice-n { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; border: 1.5px solid oklch(31% 0.11 268 / 0.4); font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-choice[aria-pressed=\"true\"] .ds-choice-n { border-color: oklch(97% 0.01 85 / 0.7); }"
+    },
+    {
+      "name": "Meter Tile",
+      "kind": "custom",
+      "refersTo": "meter-tile",
+      "description": "Meter with name, tabular value, signed delta and a pigment bar; colour never the only signal.",
+      "html": "<div class=\"ds-meter\"><span class=\"ds-meter-name\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"10\" stroke=\"#df6a42\" stroke-width=\"2.4\"/><circle cx=\"16\" cy=\"16\" r=\"4\" fill=\"#df6a42\"/></svg>Мораль</span><span class=\"ds-meter-val\">45<em>−5</em></span><span class=\"ds-meter-bar\"><span style=\"width:45%;background:#df6a42\"></span></span></div>",
+      "css": ".ds-meter { display: block; width: 10rem; padding: 12px; border-radius: 16px; background: oklch(96.6% 0.012 85); box-shadow: 0 1px 1px oklch(31% 0.11 268 / 0.06), 0 10px 30px -12px oklch(31% 0.11 268 / 0.28); color: oklch(25% 0.06 268); } .ds-meter-name { display: flex; align-items: center; gap: 6px; font: 600 0.875rem Onest, system-ui, sans-serif; } .ds-meter-val { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font: 700 1.875rem/1 Alegreya, Georgia, serif; font-variant-numeric: tabular-nums; } .ds-meter-val em { font: normal 700 0.875rem Onest, system-ui, sans-serif; color: oklch(52% 0.18 28); } .ds-meter-bar { display: block; margin-top: 8px; height: 6px; border-radius: 999px; overflow: hidden; background: oklch(31% 0.11 268 / 0.1); } .ds-meter-bar span { display: block; height: 100%; border-radius: 999px; transition: width 500ms; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Marbling Bath",
+    "overview": "Котлид lives in ebru, Turkish paper marbling: pigment floated on thickened water, raked with a comb, and lifted onto paper in one touch. Every operation in the bath displaces all ink that came before it and cannot be undone, which is exactly what the product teaches about a team lead's decisions. The marbled field is not decoration. It owns whole regions of the screen (the hero bath at roughly half the first viewport, the auth panel, a full indigo band on the landing) and it is generated live by a mathematical marbling engine (radial drop displacement, tines, waves, satellite spatter, hairline paper-coloured veins where pigments meet), seeded so any sheet is reproducible.\n\nAround the bath sits warm sized paper: a light, faintly fibrous ground (an inline SVG noise layer, no raster) carrying calm content. Text and actions are written in the darkest pigment, indigo \"ink pool\"; coral is the drop of attention (focus, caret, active markers, numerals); saffron and tide fill out the pigment set. Density is generous and editorial: big calligraphic Alegreya headlines, one clear action per region, paper sheets resting over the marbled field with a soft indigo-tinted lift.\n\nThe mood is warm, light and playful (a user-pinned commitment), held together by one physical craft rather than by mascot cuteness. The tuxedo cat is drawn in the same blocky, crisp-edged grammar as the voxel 3D cats, and its tail is the comb that rakes the bath.",
+    "keyCharacteristics": [
+      "A live, engine-generated marbling field owns large regions of every first viewport; content sits on paper beside or above it.",
+      "Indigo ink pool for text and primary action; coral as the attention drop; saffron, tide, glacial as supporting pigments.",
+      "Concentric rings (the trace of a dropped pigment) are the icon, marker and logo language.",
+      "Pill actions and soft 14–18px sheet corners; nothing sharp-cornered except the voxel cat.",
+      "Motion only displaces outward from a drop; nothing fades out of existence."
+    ],
+    "rules": [
+      { "name": "The Pigment-Is-Meaning Rule", "body": "The three scenario meters each own one pigment, everywhere and forever: Мораль = coral, Доверие = ink pool, Сроки = saffron. A meter is never recoloured, and those pigments are never used to mean a different meter.", "section": "colors" },
+      { "name": "The Canvas Mirror Rule", "body": "OKLCH in `globals.css` is the source of truth. Canvas code reads the hex mirror in `src/components/ebru/pigments.ts`; any change to a pigment updates both in the same commit.", "section": "colors" },
+      { "name": "The No-Gradient Rule", "body": "Marbled fills come only from the ebru engine (`--marble-ink`, `--marble-text`). Until a sheet is generated, the fallback is solid ink pool, never a CSS gradient.", "section": "colors" },
+      { "name": "The Two Voices Rule", "body": "Alegreya speaks for the world (headlines, scenes, numbers); Onest runs the interface (labels, buttons, fields, body). Never set a button or label in Alegreya, never set a headline in Onest.", "section": "typography" },
+      { "name": "The Marble Lettering Rule", "body": "Marbled display lettering (a dark ink sheet with coral veins clipped to the glyphs) is reserved for the single page-level h1. Everything below it is solid ink pool.", "section": "typography" },
+      { "name": "The Edge-Bleed Rule", "body": "The bath touches at least one viewport edge on the first screen; it is a region of the page, not a framed picture.", "section": "layout" },
+      { "name": "The Paper-On-Water Rule", "body": "Only paper lifts. A shadow means \"this is a sheet over the bath\"; plain paper sections never get one.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do let a live or generated marbled field own a large region of every first viewport, touching the viewport edge.",
+      "Do generate every marbled surface with the ebru engine from a seed, so the same seed always produces the same sheet.",
+      "Do keep Мораль = coral, Доверие = ink pool, Сроки = saffron in every meter, chart and pigment control.",
+      "Do draw icons, markers and progress from concentric rings and rake lines (the ring-language set in `brand.tsx`), stroked in currentColor at 2.2–2.4 on a 32 grid.",
+      "Do focus with coral: a 3px coral outline at 3px offset, or the 4px coral halo on fields.",
+      "Do draw cats in the blocky voxel grammar: crisp-edged rects in 2D, voxel models on 3D surfaces (map, wardrobe, scenario portraits).",
+      "Do move ink only outward from a drop; under reduced motion, land drops instantly."
+    ],
+    "donts": [
+      "Don't use CSS gradients as a stand-in for marbling; fall back to solid ink pool.",
+      "Don't fade, dissolve or undo ink in the bath; nothing disappears, it only shifts.",
+      "Don't use neutral grey or hard offset shadows; lift is always the soft indigo sheet shadow.",
+      "Don't set buttons, labels or fields in Alegreya, or headlines in Onest.",
+      "Don't put marbled lettering on anything below the page h1.",
+      "Don't load fonts, images or scripts from third-party origins at runtime."
+    ]
+  }
+}
