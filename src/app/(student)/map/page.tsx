@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { IslandMap } from "@/components/student/island-map";
+import { Reveal } from "@/components/motion";
 import { ModuleSheet } from "@/components/student/module-sheet";
 import { buildIslands, catIsland } from "@/domain/map";
 import { requireUser } from "@/server/dal/session";
@@ -14,13 +15,13 @@ export const metadata: Metadata = { title: "Карта курса" };
 
 export default function MapPage() {
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12">
-      <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.02] font-bold tracking-[-0.02em] text-ink-pool">Курс «Лидерство в IT»</h1>
-      <p className="mt-3 max-w-2xl text-lg text-ink">Модули открываются по порядку и по датам твоей группы. В каждом — теория, сцена с командой и квиз.</p>
+    <Reveal as="main" className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12">
+      <h1 data-reveal className="font-display text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.02] font-bold tracking-[-0.02em] text-ink-pool">Курс «Лидерство в IT»</h1>
+      <p data-reveal className="mt-3 max-w-2xl text-lg text-ink">Модули открываются по порядку и по датам твоей группы. В каждом — теория, сцена с командой и квиз.</p>
       <Suspense fallback={<div className="mt-10 h-80 animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
         <ModuleMap />
       </Suspense>
-    </main>
+    </Reveal>
   );
 }
 
@@ -34,7 +35,11 @@ async function ModuleMap() {
   }
   // locks come from listModules (the server); the map only draws them
   const islands = buildIslands(mods);
-  return <IslandMap islands={islands} catIndex={catIsland(islands, mods)} cat={cat} loadout={loadout} grid={<ModuleGrid mods={mods} />} />;
+  return (
+    <Reveal>
+      <IslandMap islands={islands} catIndex={catIsland(islands, mods)} cat={cat} loadout={loadout} grid={<ModuleGrid mods={mods} />} />
+    </Reveal>
+  );
 }
 
 /** T0 / «2D-вид»: the module sheets as a grid. */

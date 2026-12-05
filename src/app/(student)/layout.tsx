@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { Coin } from "@/components/cosmetics";
 import { SignOutButton } from "@/components/sign-out-button";
+import { SoundToggle } from "@/components/sound-toggle";
 import { NavItems, StudentNav } from "@/components/student/student-nav";
 import { requireUser } from "@/server/dal/session";
 import { plural } from "@/lib/plural";
@@ -48,7 +49,7 @@ async function Hud() {
   const blocks = 8;
   const filled = Math.round((hud.into / Math.max(1, hud.span)) * blocks);
   return (
-    <div className="flex items-center gap-3 sm:gap-5">
+    <div className="flex items-center gap-2 sm:gap-5">
       <div className="flex items-center gap-2" aria-label={`Уровень ${hud.level}, ${hud.into} из ${hud.span} XP до следующего`}>
         <span className="grid size-9 place-items-center rounded-full bg-ink-pool font-display text-lg font-bold text-on-ink tnum">{hud.level}</span>
         <span className="hidden gap-0.5 sm:flex" aria-hidden="true">
@@ -68,7 +69,8 @@ async function Hud() {
       <Link href="/wardrobe" className="hidden text-sm font-semibold text-ink-pool underline lg:inline" aria-label={`${user.nickname} — гардероб и достижения`}>
         {user.nickname}
       </Link>
-      <SignOutButton />
+      <SoundToggle />
+      <SignOutButton compact />
     </div>
   );
 }

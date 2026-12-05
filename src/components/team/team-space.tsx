@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { decideAction, leaveTeamAction } from "@/actions/team";
 import type { TeamCheck } from "@/domain/progress";
+import { Reveal } from "@/components/motion";
 import { Kanban, type BoardTask } from "./kanban";
 import { TeamChat } from "./team-chat";
 
@@ -62,7 +63,7 @@ export function TeamSpace({
         </div>
       ) : null}
 
-      <div className="mt-6">
+      <Reveal key={tab} className="mt-6">
         {tab === "board" ? <Kanban teamId={team.id} tasks={board} members={members.map((m) => ({ id: m.userId, nickname: m.nickname }))} /> : null}
         {tab === "chat" ? <TeamChat teamId={team.id} me={me} /> : null}
         {tab === "people" ? (
@@ -108,7 +109,7 @@ export function TeamSpace({
             </div>
           </div>
         ) : null}
-      </div>
+      </Reveal>
     </div>
   );
 }

@@ -219,11 +219,46 @@ a {
   border-color: var(--danger);
 }
 
+/* Icon-only pill on phones (student HUD), the word from 640px up. */
+@media (max-width: 639.98px) {
+  .btn-line-compact {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+}
+
+/* Press feedback: a pill or chip sinks a little under the finger (transform only — no layout shift). */
+.btn-line,
+.press,
+.press-wide {
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+.btn-line:active:not(:disabled),
+.press:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+/* wide rows (answer options): a 1px sink instead of a visible shrink */
+.press-wide:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  transition-duration: 60ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  .btn-ink:hover,
+  .btn-ink:active,
+  .btn-line:active,
+  .press:active,
+  .press-wide:active {
+    transform: none;
   }
 }

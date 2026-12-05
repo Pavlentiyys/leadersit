@@ -4,6 +4,7 @@ import { useState } from "react";
 import { answerWidgetAction } from "@/actions/attempt";
 import type { TheoryBlockDTO } from "@/domain/dto";
 import type { WidgetAnswer, WidgetFeedback } from "@/domain/widgets";
+import { play } from "@/lib/sound";
 
 type Widget = Extract<TheoryBlockDTO, { type: "widget" }>;
 type Card = { id: string; name: string; dossier: string };
@@ -24,8 +25,11 @@ function Choice({ active, onClick, children, disabled }: { active: boolean; onCl
       type="button"
       aria-pressed={active}
       disabled={disabled}
-      onClick={onClick}
-      className={`rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold transition-colors ${
+      onClick={() => {
+        play("choice");
+        onClick();
+      }}
+      className={`press rounded-full border-[1.5px] px-3 py-1.5 text-sm font-semibold transition-colors ${
         active ? "border-ink-pool bg-ink-pool text-on-ink" : "border-ink-pool/25 text-ink hover:border-ink-pool/60"
       } disabled:cursor-default`}
     >
@@ -101,8 +105,11 @@ export function WidgetBlock({ block, attemptId }: { block: Widget; attemptId: st
                     type="button"
                     disabled={done}
                     aria-pressed={sbi[slot] === f.id}
-                    onClick={() => setSbi((s) => ({ ...s, [slot]: f.id }))}
-                    className={`rounded-2xl border-[1.5px] px-4 py-2.5 text-left transition-colors ${sbi[slot] === f.id ? "border-ink-pool bg-ink-pool text-on-ink" : "border-ink-pool/20 bg-white/60 text-ink hover:border-ink-pool/60"}`}
+                    onClick={() => {
+                      play("choice");
+                      setSbi((s) => ({ ...s, [slot]: f.id }));
+                    }}
+                    className={`press-wide rounded-2xl border-[1.5px] px-4 py-2.5 text-left transition-colors ${sbi[slot] === f.id ? "border-ink-pool bg-ink-pool text-on-ink" : "border-ink-pool/20 bg-white/60 text-ink hover:border-ink-pool/60"}`}
                   >
                     {f.text}
                   </button>
@@ -147,8 +154,13 @@ export function WidgetBlock({ block, attemptId }: { block: Widget; attemptId: st
     setError(null);
     const r = await answerWidgetAction(attemptId, block.id, answer);
     setBusy(false);
-    if (r.ok) setFeedback(r.data);
-    else setError(r.error);
+    if (r.ok) {
+      play(r.data.correct ? "correct" : "meterDown");
+      setFeedback(r.data);
+    } else {
+      play("error");
+      setError(r.error);
+    }
   }
 
   return (

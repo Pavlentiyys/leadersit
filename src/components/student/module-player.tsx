@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Reveal } from "@/components/motion";
 import type { AttemptView, SubmitResult } from "@/server/services/attempts";
 import { QuizView } from "./quiz-view";
 import { ResultView } from "./result-view";
@@ -53,7 +54,8 @@ export function ModulePlayer({ view }: { view: AttemptView }) {
         </ol>
       </nav>
 
-      <div className="mt-8">
+      {/* each stage eases in when you switch to it (the scene and the result run their own motion) */}
+      <Reveal key={stage} className="mt-8" off={stage === "scenario" || stage === "result"}>
         {stage === "theory" ? <TheoryView view={view} onDone={() => setStage(scenarioDone ? "quiz" : "scenario")} /> : null}
         {stage === "scenario" ? (
           <ScenarioView
@@ -72,7 +74,7 @@ export function ModulePlayer({ view }: { view: AttemptView }) {
           />
         ) : null}
         {stage === "result" && result ? <ResultView slug={view.slug} result={result} /> : null}
-      </div>
+      </Reveal>
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { submitAction } from "@/actions/attempt";
 import type { QuizQuestionDTO } from "@/domain/dto";
 import type { QuizAnswer } from "@/domain/quiz";
+import { play } from "@/lib/sound";
 import type { AttemptView, SubmitResult } from "@/server/services/attempts";
 
 export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r: SubmitResult) => void }) {
@@ -12,12 +13,16 @@ export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted
   const answered = view.quiz.filter((q) => isAnswered(q, answers[q.id])).length;
 
   async function submit() {
+    play("click");
     setBusy(true);
     setError(null);
     const r = await submitAction(view.id, answers);
     setBusy(false);
     if (r.ok) onSubmitted(r.data);
-    else setError(r.error);
+    else {
+      play("error");
+      setError(r.error);
+    }
   }
 
   return (
@@ -34,7 +39,10 @@ export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted
             </p>
             <p className="mt-2 font-display text-xl leading-snug text-ink">{q.prompt}</p>
             <div className="mt-4">
-              <QuestionInput q={q} value={answers[q.id]} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
+              <QuestionInput q={q} value={answers[q.id]} onChange={(a) => {
+                  play("choice");
+                  setAnswers((s) => ({ ...s, [q.id]: a }));
+                }} />
             </div>
           </li>
         ))}
@@ -61,7 +69,7 @@ function isAnswered(q: QuizQuestionDTO, a?: QuizAnswer) {
 }
 
 const optionCls = (active: boolean) =>
-  `flex w-full items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left font-medium transition-colors ${
+  `press-wide flex w-full items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left font-medium transition-colors ${
     active ? "border-ink-pool bg-ink-pool text-on-ink" : "border-ink-pool/20 bg-white/60 text-ink hover:border-ink-pool/60"
   }`;
 

@@ -5,6 +5,7 @@ import { buySkinAction, equipSkinAction, unequipSlotAction } from "@/actions/sho
 import { AccessoryIcon, Coin, RarityChip } from "@/components/cosmetics";
 import { SLOT_LABEL } from "@/domain/cosmetics";
 import { plural } from "@/lib/plural";
+import { play, type SoundName } from "@/lib/sound";
 import { ACCESSORIES, ACCESSORY_SLOTS, type AccessoryKey, type Loadout } from "@/lib/voxel/accessories";
 import type { CatSpec } from "@/lib/voxel/cat";
 import type { ShopItem } from "@/server/services/shop";
@@ -24,14 +25,18 @@ export function ShopView({ cat, items, coins: balance, loadout }: { cat: CatSpec
   const [pending, start] = useTransition();
 
   const preview: Loadout = tryOn ? { ...loadout, [ACCESSORIES[tryOn].slot]: tryOn } : loadout;
-  const act = (fn: () => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>, success: string) =>
+  const act = (fn: () => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>, success: string, sound: SoundName = "choice") =>
     start(async () => {
       const r = await fn();
       setConfirm(null);
       if (r.ok) {
+        play(sound);
         setNote({ ok: true, text: success });
         setHop((h) => h + 1);
-      } else setNote({ ok: false, text: r.error });
+      } else {
+        play("error");
+        setNote({ ok: false, text: r.error });
+      }
     });
 
   return (
@@ -92,7 +97,7 @@ export function ShopView({ cat, items, coins: balance, loadout }: { cat: CatSpec
                     onAskBuy={() => setConfirm(item.code)}
                     onCancel={() => setConfirm(null)}
                     onBuy={() =>
-                      act(() => buySkinAction(item.code), `«${item.title}» теперь твоя вещь. Надень её здесь или в гардеробе.`)
+                      act(() => buySkinAction(item.code), `«${item.title}» теперь твоя вещь. Надень её здесь или в гардеробе.`, "coin")
                     }
                     onEquip={() => {
                       setTryOn(null);

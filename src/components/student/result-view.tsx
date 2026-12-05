@@ -3,9 +3,10 @@ import { useGSAP } from "@gsap/react";
 import { CheckCircle, Star, XCircle } from "@phosphor-icons/react";
 import gsap from "gsap";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { RingArrow } from "@/components/brand";
 import { AccessoryIcon, AchievementMedal, RarityChip } from "@/components/cosmetics";
+import { play } from "@/lib/sound";
 import type { SubmitResult } from "@/server/services/attempts";
 
 gsap.registerPlugin(useGSAP);
@@ -13,6 +14,17 @@ gsap.registerPlugin(useGSAP);
 export function ResultView({ slug, result: r }: { slug: string; result: SubmitResult }) {
   const scope = useRef<HTMLDivElement>(null);
   const levelUp = r.level.after > r.level.before;
+
+  // Sounds follow the same beats as the celebration, scheduled on the audio clock, so they
+  // also play (unless muted) when reduced motion keeps the screen still. Once per result.
+  const sounded = useRef(false);
+  useEffect(() => {
+    if (sounded.current) return;
+    sounded.current = true;
+    if (r.reward.coins > 0 || r.reward.xp > 0) [0.35, 0.75].forEach((t) => play("coin", t)); // the count-up ticks
+    if (levelUp) play("levelUp", 0.95);
+    if (r.achievements.length) play("fanfare", levelUp ? 1.6 : 1.15);
+  }, [r, levelUp]);
 
   // The server result is visible immediately; the celebration only counts up on top of it.
   useGSAP(
@@ -25,11 +37,11 @@ export function ResultView({ slug, result: r }: { slug: string; result: SubmitRe
           const o = { v: 0 };
           tl.to(o, { v: to, duration: 0.9, snap: { v: 1 }, onUpdate: () => void (el.textContent = String(o.v)) }, 0);
         });
-        tl.from(".reward", { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.08 }, 0.3);
-        if (levelUp) tl.from(".level-up", { scale: 0.6, autoAlpha: 0, duration: 0.6, ease: "back.out(1.8)" }, 0.8);
+        if (scope.current?.querySelector(".reward")) tl.from(".reward", { y: 14, opacity: 0, duration: 0.5, stagger: 0.08 }, 0.3);
+        if (levelUp) tl.from(".level-up", { scale: 0.6, opacity: 0, duration: 0.6, ease: "back.out(1.8)" }, 0.8);
         // new achievements: each medal drops in and its rings spread outwards, like pigment
         if (r.achievements.length) {
-          tl.from(".ach-card", { y: 18, autoAlpha: 0, duration: 0.5, stagger: 0.18 }, 1.1);
+          tl.from(".ach-card", { y: 18, opacity: 0, duration: 0.5, stagger: 0.18 }, 1.1);
           tl.from(".ach-medal", { scale: 0.3, rotate: -40, transformOrigin: "50% 50%", duration: 0.7, ease: "back.out(2)", stagger: 0.18 }, 1.2);
         }
       });

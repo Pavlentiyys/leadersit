@@ -2,6 +2,7 @@
 import { Eye } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { chatAction, postMessageAction } from "@/actions/team";
+import { play } from "@/lib/sound";
 
 type Msg = { id: string; body: string; at: Date | string; authorId: string | null; author: string | null };
 const tf = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
@@ -60,7 +61,11 @@ export function TeamChat({ teamId, me, readOnly = false }: { teamId: string; me:
             start(async () => {
               setError(null);
               const r = await postMessageAction(teamId, text);
-              if (!r.ok) return setError(r.error);
+              if (!r.ok) {
+                play("error");
+                return setError(r.error);
+              }
+              play("send");
               setText("");
               const fresh = await chatAction(teamId);
               if (fresh.ok) setMsgs(fresh.data);

@@ -6,9 +6,11 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { chooseAction } from "@/actions/attempt";
 import { RingArrow } from "@/components/brand";
+import { inkDrop } from "@/components/motion";
 import { PIGMENT } from "@/components/ebru/pigments";
 import type { Meters } from "@/content/schema";
 import type { ScenarioStepDTO } from "@/domain/dto";
+import { play } from "@/lib/sound";
 import { CAST_BREED } from "@/lib/voxel/cat";
 import type { AttemptView } from "@/server/services/attempts";
 
@@ -46,22 +48,36 @@ export function ScenarioView({ view, onFinished, onContinue }: { view: AttemptVi
     () => {
       const mm = gsap.matchMedia();
       mm.add({ ok: "(prefers-reduced-motion: no-preference)" }, () => {
-        gsap.from(".scene-text", { y: 12, autoAlpha: 0, duration: 0.45, ease: "power3.out" });
-        gsap.from(".scene-choice", { y: 10, autoAlpha: 0, duration: 0.35, ease: "power3.out", stagger: 0.06, delay: 0.15 });
+        // opacity only (never visibility): a quick reader can click a choice while it is still fading in
+        const text = scope.current?.querySelectorAll(".scene-text");
+        const choices = scope.current?.querySelectorAll(".scene-choice");
+        if (text?.length) gsap.from(text, { y: 12, opacity: 0, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" });
+        if (choices?.length) gsap.from(choices, { y: 10, opacity: 0, duration: 0.35, ease: "power3.out", stagger: 0.06, delay: 0.15, clearProps: "transform,opacity" });
       });
       return () => mm.revert();
     },
     { scope, dependencies: [node.id], revertOnUpdate: true },
   );
 
-  async function act(action: string) {
+  async function act(action: string, from?: HTMLElement | null, at?: { x: number; y: number }) {
     if (busy) return;
     setBusy(true);
     setError(null);
+    if (action === "continue") play("click");
+    else {
+      play("drop"); // the decision falls into the bath…
+      if (from) inkDrop(from, at);
+    }
     const r = await chooseAction(view.id, action);
     setBusy(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) {
+      play("error");
+      return setError(r.error);
+    }
     const sum = r.data.delta.morale + r.data.delta.trust + r.data.delta.deadline;
+    // …and the team reacts
+    if (sum > 0) play("meterUp", 0.12);
+    else if (sum < 0) play("meterDown", 0.12);
     setMood(sum > 0 ? "happy" : sum < 0 ? "sad" : "talking");
     setDelta(r.data.delta);
     setCur(r.data);
@@ -74,7 +90,7 @@ export function ScenarioView({ view, onFinished, onContinue }: { view: AttemptVi
       if (e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
       if (node.type === "choice") {
         const i = Number(e.key) - 1;
-        if (i >= 0 && i < node.choices.length) void act(node.choices[i].id);
+        if (i >= 0 && i < node.choices.length) void act(node.choices[i].id, scope.current?.querySelectorAll<HTMLElement>(".scene-choice")[i]);
       } else if (node.type === "narration" && e.key === "Enter") void act("continue");
     };
     window.addEventListener("keydown", onKey);
@@ -117,8 +133,8 @@ export function ScenarioView({ view, onFinished, onContinue }: { view: AttemptVi
                     key={c.id}
                     type="button"
                     disabled={busy}
-                    onClick={() => act(c.id)}
-                    className="scene-choice group flex items-center gap-4 rounded-2xl border-[1.5px] border-ink-pool/25 bg-white/60 px-4 py-3.5 text-left text-[1.05rem] font-medium text-ink transition-colors hover:border-ink-pool/70 disabled:opacity-60"
+                    onClick={(e) => act(c.id, e.currentTarget, e.detail > 0 ? { x: e.clientX, y: e.clientY } : undefined)}
+                    className="scene-choice press-wide group relative isolate flex items-center overflow-hidden gap-4 rounded-2xl border-[1.5px] border-ink-pool/25 bg-white/60 px-4 py-3.5 text-left text-[1.05rem] font-medium text-ink transition-colors hover:border-ink-pool/70 disabled:opacity-60"
                   >
                     <kbd className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-ink-pool/40 font-sans text-sm font-bold tnum group-hover:border-ink-pool">{i + 1}</kbd>
                     {c.text}
@@ -141,11 +157,32 @@ export function ScenarioView({ view, onFinished, onContinue }: { view: AttemptVi
 
 function MeterStrip({ meters, delta }: { meters: Meters; delta: Partial<Meters> }) {
   const ref = useRef<HTMLUListElement>(null);
+  // the values the bars and numbers showed last time: each change eases from there
+  const shown = useRef<Meters>(meters);
   useGSAP(
     () => {
+      const root = ref.current;
+      if (!root) return;
+      const prev = shown.current;
+      shown.current = meters;
       const mm = gsap.matchMedia();
       mm.add({ ok: "(prefers-reduced-motion: no-preference)" }, () => {
-        gsap.from(".meter-delta", { y: 8, autoAlpha: 0, duration: 0.4, ease: "back.out(2)" });
+        const deltas = root.querySelectorAll(".meter-delta");
+        if (deltas.length) gsap.from(deltas, { y: 8, opacity: 0, duration: 0.4, ease: "back.out(2)" });
+        for (const { id } of METERS) {
+          const from = prev[id];
+          const to = meters[id];
+          if (from === to) continue;
+          const bar = root.querySelector<HTMLElement>(`[data-meter-bar="${id}"]`);
+          const num = root.querySelector<HTMLElement>(`[data-meter-value="${id}"]`);
+          // rising meters spring a little past and settle; falling ones sink heavily
+          const ease = to > from ? "back.out(1.6)" : "power3.out";
+          if (bar) gsap.fromTo(bar, { scaleX: from / 100 }, { scaleX: to / 100, duration: 0.8, ease, delay: 0.1 });
+          if (num) {
+            const o = { v: from };
+            gsap.to(o, { v: to, duration: 0.6, ease: "power2.out", delay: 0.1, snap: { v: 1 }, onUpdate: () => void (num.textContent = String(o.v)) });
+          }
+        }
       });
       return () => mm.revert();
     },
@@ -166,11 +203,18 @@ function MeterStrip({ meters, delta }: { meters: Meters; delta: Partial<Meters> 
               {label}
             </span>
             <span className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold text-ink tnum">{v}</span>
+              <span className="font-display text-3xl font-bold text-ink tnum" data-meter-value={id}>
+                {v}
+              </span>
               {d !== 0 ? <span className={`meter-delta text-sm font-bold tnum ${d > 0 ? "text-ok" : "text-danger"}`}>{d > 0 ? `+${d}` : `−${Math.abs(d)}`}</span> : null}
             </span>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink-pool/10">
-              <span className="block h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${v}%`, background: critical ? "var(--danger)" : color }} />
+              {/* scaleX, not width: the bar moves on the compositor and never reflows the card */}
+              <span
+                data-meter-bar={id}
+                className="block h-full origin-left rounded-full"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(100, v)) / 100})`, background: critical ? "var(--danger)" : color }}
+              />
             </span>
           </li>
         );

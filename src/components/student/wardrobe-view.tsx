@@ -8,6 +8,7 @@ import { ACCESSORY_SLOTS, type AccessorySlot, type Loadout } from "@/lib/voxel/a
 import type { CatSpec } from "@/lib/voxel/cat";
 import type { ShopItem } from "@/server/services/shop";
 import { CatPreview } from "./cat-preview";
+import { play } from "@/lib/sound";
 
 export function WardrobeView({ cat, owned, loadout: saved }: { cat: CatSpec; owned: ShopItem[]; loadout: Loadout }) {
   // optimistic: the cat changes clothes at once, the server confirms (or we roll back)
@@ -25,6 +26,7 @@ export function WardrobeView({ cat, owned, loadout: saved }: { cat: CatSpec; own
     setLoadout(next);
     setHop((h) => h + 1);
     setError(null);
+    play("choice"); // optimistic, like the preview
     start(async () => {
       const r = item ? await equipSkinAction(item.code) : await unequipSlotAction(slot);
       if (r.ok) {
@@ -33,6 +35,7 @@ export function WardrobeView({ cat, owned, loadout: saved }: { cat: CatSpec; own
       } else {
         setLoadout(before);
         setError(r.error);
+        play("error");
       }
     });
   };

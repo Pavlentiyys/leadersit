@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { answerQuestionAction, markSeenAction } from "@/actions/attempt";
 import { RingArrow, TuxedoCat } from "@/components/brand";
 import type { TheoryBlockDTO } from "@/domain/dto";
+import { play } from "@/lib/sound";
 import type { AttemptView } from "@/server/services/attempts";
 import { WidgetBlock } from "./widgets";
 
@@ -50,7 +51,14 @@ export function TheoryView({ view, onDone }: { view: AttemptView; onDone: () => 
         ))}
       </div>
       <div className="mt-12 flex justify-end">
-        <button type="button" className="btn-ink" onClick={onDone}>
+        <button
+          type="button"
+          className="btn-ink"
+          onClick={() => {
+            play("click");
+            onDone();
+          }}
+        >
           К сцене с командой <RingArrow size={22} />
         </button>
       </div>
@@ -97,7 +105,10 @@ function MiniQuestion({ block, attemptId, alreadyAnswered }: { block: Extract<Th
     setBusy(true);
     const r = await answerQuestionAction(attemptId, block.id, optionId);
     setBusy(false);
-    if (r.ok) setState({ picked: optionId, ...r.data });
+    if (r.ok) {
+      play(r.data.correct ? "correct" : "meterDown"); // a wrong answer is a soft dip, not a buzzer
+      setState({ picked: optionId, ...r.data });
+    } else play("error");
   }
 
   return (
@@ -114,7 +125,7 @@ function MiniQuestion({ block, attemptId, alreadyAnswered }: { block: Extract<Th
               type="button"
               disabled={!!state || busy}
               onClick={() => pick(o.id)}
-              className={`flex items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left font-medium transition-colors ${
+              className={`press-wide flex items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left font-medium transition-colors ${
                 state && isRight ? "border-ok bg-ok/10" : state && isPicked ? "border-danger bg-danger/8" : "border-ink-pool/20 bg-white/60 hover:border-ink-pool/60"
               } disabled:cursor-default`}
             >

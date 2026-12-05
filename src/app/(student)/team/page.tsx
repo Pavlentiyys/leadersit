@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Reveal } from "@/components/motion";
 import { TeamLobby } from "@/components/team/team-lobby";
 import { TeamSpace } from "@/components/team/team-space";
 import { requireUser } from "@/server/dal/session";
@@ -24,17 +25,23 @@ async function Team() {
   const team = await myTeam(user.id);
   if (!team) {
     const [open, threshold] = await Promise.all([openTeamsForStudent(user.id), teamThreshold()]);
-    return <TeamLobby teams={open.map((t) => ({ id: t.id, name: t.name, members: t.members, status: t.status, requested: t.requested }))} threshold={threshold} />;
+    return (
+      <Reveal>
+        <TeamLobby teams={open.map((t) => ({ id: t.id, name: t.name, members: t.members, status: t.status, requested: t.requested }))} threshold={threshold} />
+      </Reveal>
+    );
   }
   const [members, board, requests, check] = await Promise.all([teamMembersView(team.id, false), listBoard(actor, team.id), pendingRequests(team.id), teamCheck(team.id)]);
   return (
-    <TeamSpace
+    <Reveal>
+      <TeamSpace
       me={user.id}
       team={{ id: team.id, name: team.name, status: team.status, leaderId: team.leaderId }}
       members={members}
       board={board.map((t) => ({ ...t, deadline: t.deadline?.toISOString() ?? null, updatedAt: t.updatedAt.toISOString() }))}
       requests={requests.map((r) => ({ id: r.id, nickname: r.nickname ?? "—" }))}
       check={check}
-    />
+      />
+    </Reveal>
   );
 }
