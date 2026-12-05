@@ -49,6 +49,10 @@ const ACTION_LABEL: Record<string, string> = {
   "invite.revoked": "отозвал(а) код приглашения",
   "schedule.set": "изменил(а) расписание модуля",
   "gradebook.exported": "выгрузил(а) ведомость",
+  "admin.group.created": "создал(а) группу",
+  "admin.group.renamed": "переименовал(а) группу",
+  "admin.teacher.assigned": "закрепил(а) преподавателя за группой",
+  "admin.teacher.unassigned": "открепил(а) преподавателя от группы",
 };
 
 async function Groups() {

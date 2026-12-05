@@ -19,6 +19,11 @@ export default async function globalSetup() {
     await sql`delete from user_cats where user_id in (select id from "user" where email = 'student1@kotlid.local')`;
     // demo teams (tasks, events, chat cascade); the audit log is append-only and stays
     await sql`delete from teams where group_id in (select id from groups where name = 'Демо-группа')`;
+    // admin e2e leftovers: teachers and groups it created; the demo threshold back to its default
+    await sql`delete from verification where value in (select id from "user" where email like 'e2e-teacher-%@test.local')`;
+    await sql`delete from "user" where email like 'e2e-teacher-%@test.local'`;
+    await sql`delete from groups g where g.name like 'E2E %' and not exists (select 1 from enrollments e where e.group_id = g.id)`;
+    await sql`insert into settings (key, value) values ('team_threshold', '50'::jsonb) on conflict (key) do update set value = excluded.value`;
   } finally {
     await sql.end();
   }

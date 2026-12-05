@@ -20,11 +20,12 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Simple branded transactional email with one call-to-action link. */
-export function actionEmail(opts: { to: string; subject: string; greeting: string; body: string; cta: string; url: string }): Mail {
-  const text = `${opts.greeting}\n\n${opts.body}\n\n${opts.cta}: ${opts.url}\n\nЕсли это был не ты — просто проигнорируй письмо.\n— Котлид`;
+export function actionEmail(opts: { to: string; subject: string; greeting: string; body: string; cta: string; url: string; footer?: string }): Mail {
+  const footer = opts.footer ?? "Если это был не ты — просто проигнорируй письмо.";
+  const text = `${opts.greeting}\n\n${opts.body}\n\n${opts.cta}: ${opts.url}\n\n${footer}\n— Котлид`;
   const html = `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#2a2540">
 <p>${escapeHtml(opts.greeting)}</p><p>${escapeHtml(opts.body)}</p>
 <p><a href="${escapeHtml(opts.url)}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#2a2540;color:#fff;text-decoration:none">${escapeHtml(opts.cta)}</a></p>
-<p style="color:#6b6880;font-size:13px">Если это был не ты — просто проигнорируй письмо.<br>— Котлид</p></div>`;
+<p style="color:#6b6880;font-size:13px">${escapeHtml(footer)}<br>— Котлид</p></div>`;
   return { to: opts.to, subject: opts.subject, text, html };
 }

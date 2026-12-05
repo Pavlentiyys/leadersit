@@ -27,7 +27,23 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: PASSWORD_MIN,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: async ({ user, url }) => {
+    sendResetPassword: async ({ user, url }, request) => {
+      // No incoming request = called from our own server code, which only happens when an admin
+      // creates a teacher account (src/server/services/admin.ts) → invitation wording, «вы».
+      if (!request) {
+        await sendMail(
+          actionEmail({
+            to: user.email,
+            subject: "Котлид: вас пригласили преподавателем",
+            greeting: `Здравствуйте, ${user.name}!`,
+            body: "Администратор создал для вас кабинет преподавателя курса «Лидерство в IT». Задайте пароль, чтобы войти. Ссылка действует 1 час; если она истекла, воспользуйтесь «Забыли пароль?» на странице входа.",
+            cta: "Задать пароль",
+            url,
+            footer: "Если вы не ждали этого письма — просто проигнорируйте его.",
+          }),
+        );
+        return;
+      }
       await sendMail(
         actionEmail({
           to: user.email,
