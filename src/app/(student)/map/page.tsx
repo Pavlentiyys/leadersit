@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ModuleSheet } from "@/components/student/module-sheet";
-import { requireUser } from "@/server/dal/session";
 import { redirect } from "next/navigation";
-import { listModules } from "@/server/services/attempts";
+import { Suspense } from "react";
+import { IslandMap } from "@/components/student/island-map";
+import { ModuleSheet } from "@/components/student/module-sheet";
+import { buildIslands, catIsland } from "@/domain/map";
+import { requireUser } from "@/server/dal/session";
+import { listModules, type ModuleCard } from "@/server/services/attempts";
 import { getCat } from "@/server/services/cats";
+import { getLoadout } from "@/server/services/shop";
 
 export const metadata: Metadata = { title: "Карта курса" };
 
@@ -15,21 +18,29 @@ export default function MapPage() {
       <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.02] font-bold tracking-[-0.02em] text-ink-pool">Курс «Лидерство в IT»</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink">Модули открываются по порядку и по датам твоей группы. В каждом — теория, сцена с командой и квиз.</p>
       <Suspense fallback={<div className="mt-10 h-80 animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
-        <ModuleList />
+        <ModuleMap />
       </Suspense>
     </main>
   );
 }
 
-async function ModuleList() {
+async function ModuleMap() {
   const user = await requireUser(["student"]);
-  if (!(await getCat(user.id))) redirect("/onboarding/cat"); // first visit: meet your cat
-  const mods = await listModules(user.id);
+  const cat = await getCat(user.id);
+  if (!cat) redirect("/onboarding/cat"); // first visit: meet your cat
+  const [mods, loadout] = await Promise.all([listModules(user.id), getLoadout(user.id)]);
   if (mods.length === 0) {
     return <p className="mt-10 text-ink-soft">Модули ещё не опубликованы. Загляни позже.</p>;
   }
+  // locks come from listModules (the server); the map only draws them
+  const islands = buildIslands(mods);
+  return <IslandMap islands={islands} catIndex={catIsland(islands, mods)} cat={cat} loadout={loadout} grid={<ModuleGrid mods={mods} />} />;
+}
+
+/** T0 / «2D-вид»: the module sheets as a grid. */
+function ModuleGrid({ mods }: { mods: ModuleCard[] }) {
   return (
-    <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {mods.map((m) => (
         <li key={m.slug}>
           {m.access.state === "open" ? (

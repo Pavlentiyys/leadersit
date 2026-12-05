@@ -44,6 +44,8 @@ export type ModuleCard = {
   title: string;
   summary: string;
   access: ModuleAccess;
+  /** a graded attempt was submitted — the rule that opens the next module */
+  completed: boolean;
   best: number | null;
   gradedUsed: number;
   inProgress: boolean;
@@ -79,6 +81,7 @@ export async function listModules(userId: string, now = new Date()): Promise<Mod
       title: m.title,
       summary: m.content.summary,
       access,
+      completed: gradedSubmitted > 0,
       best: results.find((r) => r.moduleId === m.id)?.bestScore ?? null,
       gradedUsed: mine.filter((a) => a.kind === "graded").length,
       inProgress: mine.some((a) => a.status === "in_progress"),
