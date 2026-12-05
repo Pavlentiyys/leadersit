@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { plural } from "@/lib/plural";
 import {
   assignTeacherAction,
   createGroupAction,
@@ -120,14 +121,6 @@ export function GroupRowView({ group }: { group: GroupRow }) {
       <Status msg={msg} />
     </li>
   );
-}
-
-function plural(n: number, one: string, few: string, many: string) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
 }
 
 /* ───────── teachers ───────── */

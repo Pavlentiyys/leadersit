@@ -50,6 +50,30 @@ export function RingChat({ size, ...p }: IconProps) {
   );
 }
 
+/** Course: drops laid one after another along a path, the next one filled. */
+export function RingCourse({ size, ...p }: IconProps) {
+  return (
+    <svg {...ring({ size })} {...p}>
+      <path d="M9.5 21.5l4-3.5M18.5 14l3.5-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity=".55" />
+      <circle cx="7" cy="24" r="3.6" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="16" cy="16" r="3.6" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="25" cy="8" r="4.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Rating: three drops resting at different heights, the highest one filled. */
+export function RingRank({ size, ...p }: IconProps) {
+  return (
+    <svg {...ring({ size })} {...p}>
+      <path d="M3 28h26" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="7.5" cy="20" r="3.8" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="16" cy="11" r="5" fill="currentColor" />
+      <circle cx="24.5" cy="17" r="3.8" stroke="currentColor" strokeWidth="2.2" />
+    </svg>
+  );
+}
+
 /** Mark: a dropped pigment with its rings — every decision leaves a ring. */
 export function KotlidMark(props: SVGProps<SVGSVGElement>) {
   return (

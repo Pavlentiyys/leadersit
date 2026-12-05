@@ -5,10 +5,12 @@ import { Wordmark } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
 import { InvitesPanel, SchedulePanel } from "@/components/teacher/group-admin";
 import { PointsForm } from "@/components/teacher/points-form";
+import { XpBoard } from "@/components/teacher/xp-board";
 import type { Role } from "@/server/auth";
 import { requireUser } from "@/server/dal/session";
 import { headers } from "next/headers";
 import { groupActivity, groupSchedule, groupStudents, groupTeams, listInvites, teacherGroups } from "@/server/services/teacher";
+import { teacherGroupLeaderboard } from "@/server/services/leaderboard";
 import { teamCheck } from "@/server/services/teams";
 
 export const metadata: Metadata = { title: "Кабинет преподавателя" };
@@ -68,7 +70,13 @@ async function Groups() {
     <div className="mt-8 flex flex-col gap-14">
       {await Promise.all(
         gs.map(async (g) => {
-          const [students, teams, invites, schedule] = await Promise.all([groupStudents(actor, g.id), groupTeams(actor, g.id), listInvites(actor, g.id), groupSchedule(actor, g.id)]);
+          const [students, teams, invites, schedule, xpRows] = await Promise.all([
+            groupStudents(actor, g.id),
+            groupTeams(actor, g.id),
+            listInvites(actor, g.id),
+            groupSchedule(actor, g.id),
+            teacherGroupLeaderboard(actor, g.id),
+          ]);
           const checks = await Promise.all(teams.map((t) => teamCheck(t.id)));
           return (
             <section key={g.id}>
@@ -129,6 +137,9 @@ async function Groups() {
                     ))}
                   </ul>
                 </div>
+              </div>
+              <div className="mt-8">
+                <XpBoard groupName={g.name} rows={xpRows} />
               </div>
             </section>
           );

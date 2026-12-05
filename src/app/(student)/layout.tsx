@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
+import { NavItems, StudentNav } from "@/components/student/student-nav";
 import { requireUser } from "@/server/dal/session";
 import { getHud } from "@/server/services/profile";
 
@@ -15,8 +16,9 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
               <Wordmark />
             </Link>
             <nav className="hidden items-center gap-1 sm:flex" aria-label="Разделы">
-              <Link href="/map" className="rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-ink-pool/6">Курс</Link>
-              <Link href="/team" className="rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-ink-pool/6">Команда</Link>
+              <Suspense fallback={<NavItems variant="top" />}>
+                <StudentNav variant="top" />
+              </Suspense>
             </nav>
           </div>
           <Suspense fallback={<div className="h-9 w-48 animate-pulse rounded-full bg-ink-pool/8" />}>
@@ -24,7 +26,16 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </header>
-      <div className="flex-1">{children}</div>
+      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      {/* below sm the sections live in a bottom tab bar, within thumb reach */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink-pool/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[3px] sm:hidden"
+        aria-label="Разделы"
+      >
+        <Suspense fallback={<NavItems variant="bottom" />}>
+          <StudentNav variant="bottom" />
+        </Suspense>
+      </nav>
     </div>
   );
 }

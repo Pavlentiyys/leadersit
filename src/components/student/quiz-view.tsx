@@ -39,7 +39,7 @@ export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted
           </li>
         ))}
       </ol>
-      <div className="sticky bottom-4 mt-8 flex flex-wrap items-center justify-between gap-4 rounded-full bg-paper/95 p-2 pl-5 shadow-sheet">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-8 sm:bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-full bg-paper/95 p-2 pl-5 shadow-sheet">
         <span className="font-semibold text-ink tnum">
           Отвечено {answered} из {view.quiz.length}
         </span>
