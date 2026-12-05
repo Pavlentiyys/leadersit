@@ -74,6 +74,28 @@ export function RingRank({ size, ...p }: IconProps) {
   );
 }
 
+/** Shop: a coin — a drop pressed into a ring, with the mint's rim. */
+export function RingShop({ size, ...p }: IconProps) {
+  return (
+    <svg {...ring({ size })} {...p}>
+      <circle cx="16" cy="16" r="11.5" stroke="currentColor" strokeWidth="2.4" />
+      <circle cx="16" cy="16" r="7.5" stroke="currentColor" strokeWidth="1.6" opacity=".55" />
+      <circle cx="16" cy="16" r="3.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Wardrobe: a hanger hooked on a small ring. */
+export function RingWardrobe({ size, ...p }: IconProps) {
+  return (
+    <svg {...ring({ size })} {...p}>
+      <circle cx="16" cy="7" r="3.4" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M16 10.4L4 23.5h24L16 10.4z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+      <circle cx="16" cy="19.5" r="2.2" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Mark: a dropped pigment with its rings — every decision leaves a ring. */
 export function KotlidMark(props: SVGProps<SVGSVGElement>) {
   return (

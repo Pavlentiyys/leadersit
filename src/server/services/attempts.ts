@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import type { ModuleContent } from "@/content/schema";
 import { quizQuestionDTO, scenarioNodeDTO, theoryBlockDTO, type QuizQuestionDTO, type ScenarioStepDTO, type TheoryBlockDTO } from "@/domain/dto";
+import { achievementsForSubmission } from "@/domain/cosmetics";
 import { levelFor, rewardForGradedResult } from "@/domain/economy";
 import { moduleAccess, type ModuleAccess } from "@/domain/progress";
 import { drawQuestions, gradeQuiz, isCorrect, type QuizAnswer } from "@/domain/quiz";
@@ -22,6 +23,7 @@ import {
   quizResponses,
   scenarioRuns,
 } from "@/server/db/schema";
+import { awardMany, type UnlockedAchievement } from "./achievements";
 
 export class AttemptError extends Error {
   constructor(
@@ -279,6 +281,8 @@ export type SubmitResult = {
   level: { before: number; after: number; xp: number; into: number; span: number };
   /** correct answers + explanations, only once no graded attempt can still benefit */
   review: { id: string; prompt: string; correct: boolean; explanation: string }[] | null;
+  /** achievements this submission unlocked for the first time (reward skins already granted) */
+  achievements: UnlockedAchievement[];
 };
 
 export async function submitAttempt(userId: string, attemptId: string, answers: Record<string, QuizAnswer>, now = new Date()): Promise<SubmitResult> {
@@ -355,6 +359,14 @@ export async function submitAttempt(userId: string, attemptId: string, answers: 
     const xpAfter = xpBefore + reward.xp;
     const lvl = levelFor(xpAfter);
 
+    // achievements ride on the same transaction: they exist only if the submission does
+    const unlocked = await awardMany(
+      userId,
+      achievementsForSubmission({ kind: attempt.kind, stars: ending.stars, quiz: { correct: grade.correct, total: grade.total }, levelAfter: lvl.level }),
+      `attempt:${attemptId}`,
+      tx,
+    );
+
     const [{ n: gradedSoFar }] = await tx
       .select({ n: count() })
       .from(moduleAttempts)
@@ -375,6 +387,7 @@ export async function submitAttempt(userId: string, attemptId: string, answers: 
       review: reveal
         ? questions.map((q) => ({ id: q.id, prompt: q.prompt, correct: answers[q.id] ? isCorrect(q, answers[q.id]) : false, explanation: q.explanation }))
         : null,
+      achievements: unlocked,
     };
   });
 }

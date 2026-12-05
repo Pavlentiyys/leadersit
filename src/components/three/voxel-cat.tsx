@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import gsap from "gsap";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { ACCESSORY_SLOTS, buildAccessory, type AccessoryKey, type Attach, type Loadout } from "@/lib/voxel/accessories";
 import { buildCat, VOXEL, type CatSpec } from "@/lib/voxel/cat";
 import { meshVoxels, type Voxel } from "@/lib/voxel/mesher";
 
@@ -63,6 +64,26 @@ function geometriesFor(spec: CatSpec): Geos {
   return g;
 }
 
+// Accessories are cached per (cat, item): their shape is fitted to that cat's frame.
+const accCache = new Map<string, { geo: THREE.BufferGeometry; attach: Attach }>();
+function accessoryGeometry(spec: CatSpec, key: AccessoryKey) {
+  const k = `${JSON.stringify(spec)}|${key}`;
+  const hit = accCache.get(k);
+  if (hit) return hit;
+  const cat = buildCat(spec);
+  const a = buildAccessory(key, cat);
+  // head items live in the head group (origin = head pivot); body items in the torso; tail items
+  // in the tail tip's local space, like the tail segments themselves
+  const entry = { geo: toGeometry(a.voxels, a.attach === "head" ? cat.pivots.head : [0, 0, 0]), attach: a.attach };
+  accCache.set(k, entry);
+  if (accCache.size > 64) {
+    const [oldKey, old] = accCache.entries().next().value as [string, { geo: THREE.BufferGeometry }];
+    accCache.delete(oldKey);
+    old.geo.dispose();
+  }
+  return entry;
+}
+
 const v = (p: [number, number, number]) => new THREE.Vector3(p[0] * VOXEL, p[1] * VOXEL, p[2] * VOXEL);
 
 export function VoxelCat({
@@ -70,9 +91,12 @@ export function VoxelCat({
   emotion = "idle",
   hop = 0,
   still = false,
+  equipped,
   ...groupProps
 }: {
   spec: CatSpec;
+  /** accessories to wear, one per slot */
+  equipped?: Loadout;
   emotion?: Emotion;
   /** increment to make the cat hop once (GSAP) */
   hop?: number;
@@ -80,6 +104,12 @@ export function VoxelCat({
   still?: boolean;
 } & Omit<React.ComponentProps<"group">, "children">) {
   const geos = useMemo(() => geometriesFor(spec), [spec]);
+  const loadoutKey = ACCESSORY_SLOTS.map((s) => equipped?.[s] ?? "").join("|");
+  const worn = useMemo(() => {
+    const keys = loadoutKey.split("|").filter(Boolean) as AccessoryKey[];
+    const parts = keys.map((key) => ({ key, ...accessoryGeometry(spec, key) }));
+    return { head: parts.filter((p) => p.attach === "head"), body: parts.filter((p) => p.attach === "body"), tail: parts.filter((p) => p.attach === "tail") };
+  }, [spec, loadoutKey]);
   const root = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
@@ -153,8 +183,14 @@ export function VoxelCat({
         <group ref={torso}>
           <mesh geometry={geos.body} material={MATERIAL} castShadow />
           <mesh geometry={geos.legs} material={MATERIAL} castShadow />
+          {worn.body.map((a) => (
+            <mesh key={a.key} geometry={a.geo} material={MATERIAL} castShadow />
+          ))}
           <group ref={head} position={v(p.head)}>
             <mesh geometry={geos.head} material={MATERIAL} castShadow />
+            {worn.head.map((a) => (
+              <mesh key={a.key} geometry={a.geo} material={MATERIAL} castShadow />
+            ))}
             <group position={v(p.eyes).sub(v(p.head))}>
               <group ref={eyes}>
                 <mesh geometry={geos.eyes} material={MATERIAL} />
@@ -174,6 +210,9 @@ export function VoxelCat({
                 <mesh geometry={geos.tail[1]} material={MATERIAL} castShadow />
                 <group position={[0, 0, -3 * VOXEL]} ref={(el) => void (tail.current[2] = el)}>
                   <mesh geometry={geos.tail[2]} material={MATERIAL} castShadow />
+                  {worn.tail.map((a) => (
+                    <mesh key={a.key} geometry={a.geo} material={MATERIAL} castShadow />
+                  ))}
                 </group>
               </group>
             </group>

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
+import { Coin } from "@/components/cosmetics";
 import { SignOutButton } from "@/components/sign-out-button";
 import { NavItems, StudentNav } from "@/components/student/student-nav";
 import { requireUser } from "@/server/dal/session";
+import { plural } from "@/lib/plural";
 import { getHud } from "@/server/services/profile";
 
 export default function StudentLayout({ children }: LayoutProps<"/">) {
@@ -15,7 +17,7 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
             <Link href="/map" aria-label="Карта курса">
               <Wordmark />
             </Link>
-            <nav className="hidden items-center gap-1 sm:flex" aria-label="Разделы">
+            <nav className="hidden items-center gap-0.5 md:flex" aria-label="Разделы">
               <Suspense fallback={<NavItems variant="top" />}>
                 <StudentNav variant="top" />
               </Suspense>
@@ -26,10 +28,10 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </header>
-      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
-      {/* below sm the sections live in a bottom tab bar, within thumb reach */}
+      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
+      {/* below md the sections live in a bottom tab bar, within thumb reach */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink-pool/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[3px] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink-pool/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[3px] md:hidden"
         aria-label="Разделы"
       >
         <Suspense fallback={<NavItems variant="bottom" />}>
@@ -55,13 +57,15 @@ async function Hud() {
           ))}
         </span>
       </div>
-      <span className="flex items-center gap-1.5 font-semibold text-ink tnum" aria-label={`${hud.coins} монет`}>
-        <span className="grid size-6 place-items-center rounded-full border-2 border-ink-pool/70 bg-saffron" aria-hidden="true">
-          <span className="size-2 rounded-full bg-ink-pool/70" />
-        </span>
-        {hud.coins}
-      </span>
-      <Link href="/onboarding/cat" className="hidden text-sm font-semibold text-ink-pool underline md:inline">
+      <Link
+        href="/shop"
+        className="flex items-center gap-1.5 rounded-full px-1.5 py-1 font-semibold text-ink tnum hover:bg-ink-pool/6"
+        aria-label={`${hud.coins} ${plural(hud.coins, "монета", "монеты", "монет")} — в магазин`}
+      >
+        <Coin className="size-6" />
+        <span data-testid="hud-coins">{hud.coins}</span>
+      </Link>
+      <Link href="/wardrobe" className="hidden text-sm font-semibold text-ink-pool underline lg:inline" aria-label={`${user.nickname} — гардероб и достижения`}>
         {user.nickname}
       </Link>
       <SignOutButton />

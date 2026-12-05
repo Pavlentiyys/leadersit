@@ -58,6 +58,11 @@ test("student plays module 1: theory → scene → quiz → result", async ({ pa
   await page.getByRole("button", { name: /(Сдать попытку|Завершить тренировку)/ }).click();
   await expect(page.getByText(/\/100/)).toBeVisible();
   await expect(page.getByText("Финал сцены: «Вожак стаи»")).toBeVisible();
+  // a first graded attempt with a three-star ending unlocks two achievements (setup cleared them)
+  const unlocked = page.getByRole("region", { name: /Нов(ое|ые) достижени/ });
+  await expect(unlocked.getByRole("heading", { name: "Первая сцена" })).toBeVisible();
+  await expect(unlocked.getByRole("heading", { name: "Вожак стаи" })).toBeVisible();
+  await expect(unlocked.getByText("Корона вожака")).toBeVisible();
   await page.waitForTimeout(1500); // let the count-up settle for the screenshot
   await shot("6-result");
 });

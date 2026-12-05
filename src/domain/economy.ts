@@ -1,3 +1,5 @@
+import { plural } from "@/lib/plural";
+
 /**
  * Game economy — separate from the study rating. XP drives levels and the leaderboard;
  * coins buy skins. Rewards are paid only for IMPROVING your best graded score, so replays
@@ -45,6 +47,9 @@ export function canBuy(skin: { source: SkinSource; priceCoins: number | null }, 
   if (skin.source === "achievement") return { ok: false, reason: "Этот скин выдаётся только за достижение" };
   if (skin.source === "default") return { ok: false, reason: "Базовый скин есть у всех" };
   if (skin.priceCoins == null) return { ok: false, reason: "Скин не продаётся" };
-  if (coins < skin.priceCoins) return { ok: false, reason: `Не хватает ${skin.priceCoins - coins} монет` };
+  if (coins < skin.priceCoins) {
+    const short = skin.priceCoins - coins;
+    return { ok: false, reason: `Не хватает ${short} ${plural(short, "монеты", "монет", "монет")}` };
+  }
   return { ok: true };
 }

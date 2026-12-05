@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RingCourse, RingRank, RingTeam } from "@/components/brand";
+import { RingCourse, RingRank, RingShop, RingTeam, RingWardrobe } from "@/components/brand";
 
 const ITEMS = [
   { href: "/map", label: "Курс", Icon: RingCourse, match: ["/map", "/m/"] },
   { href: "/team", label: "Команда", Icon: RingTeam, match: ["/team"] },
   { href: "/leaderboard", label: "Рейтинг", Icon: RingRank, match: ["/leaderboard"] },
+  { href: "/shop", label: "Магазин", Icon: RingShop, match: ["/shop"] },
+  { href: "/wardrobe", label: "Гардероб", Icon: RingWardrobe, match: ["/wardrobe"] },
 ] as const;
 
 type Variant = "top" | "bottom";
@@ -29,7 +31,7 @@ export function NavItems({ variant, active = null }: { variant: Variant; active?
         key={href}
         href={href}
         aria-current={on ? "page" : undefined}
-        className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${on ? "text-ink-pool" : "text-ink-soft"}`}
+        className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold ${on ? "text-ink-pool" : "text-ink-soft"}`}
       >
         <Icon size={22} className={on ? "text-coral" : ""} />
         {label}

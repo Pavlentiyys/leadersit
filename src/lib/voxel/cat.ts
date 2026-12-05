@@ -101,7 +101,24 @@ export type CatParts = {
   tail: Voxel[][];
   /** pivots in voxel coordinates (world = voxel × VOXEL) */
   pivots: { head: [number, number, number]; earL: [number, number, number]; earR: [number, number, number]; tail: [number, number, number]; eyes: [number, number, number] };
+  /** box geometry (voxel coordinates) that accessories are fitted to */
+  frame: CatFrame;
   height: number;
+};
+
+export type CatFrame = {
+  /** head box: origin corner + size */
+  head: { x0: number; y0: number; z0: number; w: number; h: number; d: number };
+  /** body box (legs below y0) */
+  body: { x0: number; y0: number; z0: number; w: number; h: number; l: number };
+  /** first free layer in front of the head, row of the eyes, half-distance between the eyes */
+  faceZ: number;
+  eyeY: number;
+  eyeDX: number;
+  /** first layer above the head (where the ears start) */
+  earY: number;
+  /** width of the tail cross-section (2 or 3) */
+  tailWidth: number;
 };
 
 export function resolveColors(spec: CatSpec) {
@@ -238,6 +255,15 @@ export function buildCat(spec: CatSpec): CatParts {
       earR: [hx0 + hw - 2, earY, hz0 + Math.floor(hd / 2)],
       tail: tailPivot,
       eyes: [0, eyeY + 1, faceZ],
+    },
+    frame: {
+      head: { x0: hx0, y0: hy0, z0: hz0, w: hw, h: hh, d: hd },
+      body: { x0, y0: leg, z0, w: bw, h: bh, l: bl },
+      faceZ,
+      eyeY,
+      eyeDX,
+      earY,
+      tailWidth: tw,
     },
     height: earY + 4,
   };

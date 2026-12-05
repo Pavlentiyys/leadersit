@@ -6,6 +6,8 @@ import { PD_CONSENT_SHA256, PD_POLICY_VERSION } from "@/content/legal";
 import { auth, type Role } from "@/server/auth";
 import { db } from "@/server/db";
 import { publishModule } from "@/server/services/content";
+import { backfillAchievements } from "@/server/services/achievements";
+import { syncCosmeticsCatalog } from "@/server/services/shop";
 import { m1 } from "@/content/seed/m1";
 import { m2 } from "@/content/seed/m2";
 import { courses, enrollments, groups, groupTeachers, inviteCodes, pdConsents, user } from "@/server/db/schema";
@@ -73,6 +75,9 @@ async function main() {
     const r = await publishModule(mod, admin?.id ?? null);
     console.log(`module ${mod.slug}: v${r.versionNo}${r.changed ? " published" : " unchanged"}`);
   }
+
+  const cat = await syncCosmeticsCatalog();
+  console.log(`cosmetics: ${cat.skins} skins, ${cat.achievements} achievements; backfilled ${await backfillAchievements()} awards`);
 
   console.log("seed done. Invite code: DEMO-2027; demo password:", DEMO_PASSWORD);
 }

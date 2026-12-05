@@ -2,6 +2,7 @@
 import { ContactShadows } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useState } from "react";
+import type { Loadout } from "@/lib/voxel/accessories";
 import { BREEDS, BREED_IDS } from "@/lib/voxel/cat";
 import { usePrefersReducedMotion, VoxelLights } from "./cat-stage";
 import { VoxelCat, type Emotion } from "./voxel-cat";
@@ -11,7 +12,7 @@ const NAMES: Record<string, string> = {
 };
 
 /** The whole cast in one canvas (one WebGL context), for QA and the landing's team scene. */
-export function CastLineup() {
+export function CastLineup({ equipped }: { equipped?: Loadout } = {}) {
   const reduced = usePrefersReducedMotion();
   const [emotion, setEmotion] = useState<Emotion>("idle");
   const [hop, setHop] = useState(0);
@@ -32,7 +33,7 @@ export function CastLineup() {
           <VoxelLights />
           {BREED_IDS.map((id, i) => {
             const x = (i - (BREED_IDS.length - 1) / 2) * 2.05;
-            return <VoxelCat key={id} spec={{ breed: id }} emotion={emotion} hop={hop} still={reduced} position={[x, 0, 0]} rotation={[0, 0.5, 0]} />;
+            return <VoxelCat key={id} spec={{ breed: id }} equipped={equipped} emotion={emotion} hop={hop} still={reduced} position={[x, 0, 0]} rotation={[0, 0.5, 0]} />;
           })}
           <ContactShadows position={[0, 0, 0]} opacity={0.3} scale={16} blur={2.4} far={2} color="#1b2b66" />
         </Canvas>

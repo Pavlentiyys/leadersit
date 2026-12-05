@@ -5,6 +5,7 @@ import gsap from "gsap";
 import Link from "next/link";
 import { useRef } from "react";
 import { RingArrow } from "@/components/brand";
+import { AccessoryIcon, AchievementMedal, RarityChip } from "@/components/cosmetics";
 import type { SubmitResult } from "@/server/services/attempts";
 
 gsap.registerPlugin(useGSAP);
@@ -26,6 +27,11 @@ export function ResultView({ slug, result: r }: { slug: string; result: SubmitRe
         });
         tl.from(".reward", { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.08 }, 0.3);
         if (levelUp) tl.from(".level-up", { scale: 0.6, autoAlpha: 0, duration: 0.6, ease: "back.out(1.8)" }, 0.8);
+        // new achievements: each medal drops in and its rings spread outwards, like pigment
+        if (r.achievements.length) {
+          tl.from(".ach-card", { y: 18, autoAlpha: 0, duration: 0.5, stagger: 0.18 }, 1.1);
+          tl.from(".ach-medal", { scale: 0.3, rotate: -40, transformOrigin: "50% 50%", duration: 0.7, ease: "back.out(2)", stagger: 0.18 }, 1.2);
+        }
       });
       return () => mm.revert();
     },
@@ -100,6 +106,41 @@ export function ResultView({ slug, result: r }: { slug: string; result: SubmitRe
         <p className="level-up mt-4 rounded-[var(--radius-sheet)] border-[1.5px] border-coral/50 bg-coral/10 px-5 py-4 font-display text-2xl font-bold text-ink-pool">
           Новый уровень: {r.level.after}!
         </p>
+      ) : null}
+
+      {r.achievements.length ? (
+        <section aria-labelledby="new-achievements" className="mt-6">
+          <h2 id="new-achievements" className="font-display text-2xl font-bold text-ink-pool">
+            {r.achievements.length === 1 ? "Новое достижение" : "Новые достижения"}
+          </h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {r.achievements.map((a) => (
+              <li key={a.code} className="ach-card flex gap-4 rounded-[var(--radius-sheet)] bg-paper p-4 shadow-sheet">
+                <AchievementMedal rarity={a.rarity} earned size={60} className="ach-medal shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="font-display text-xl leading-tight font-bold text-ink">{a.title}</h3>
+                    <RarityChip rarity={a.rarity} />
+                  </div>
+                  <p className="mt-1 text-sm text-ink">{a.description}</p>
+                  {a.skin ? (
+                    <p className="mt-2 flex items-center gap-2 text-sm text-ink">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-bath">
+                        <AccessoryIcon code={a.skin.code} size={30} />
+                      </span>
+                      <span>
+                        Награда: <span className="font-semibold">{a.skin.title}</span> —{" "}
+                        <Link href="/wardrobe" className="font-semibold text-ink-pool underline">
+                          уже в гардеробе
+                        </Link>
+                      </span>
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {r.review ? (

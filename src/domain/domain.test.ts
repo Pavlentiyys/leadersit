@@ -151,7 +151,7 @@ describe("economy", () => {
   });
   it("refuses buying achievement-only, owned or unaffordable skins", () => {
     expect(canBuy({ source: "achievement", priceCoins: null }, 999, false).ok).toBe(false);
-    expect(canBuy({ source: "shop", priceCoins: 50 }, 49, false)).toEqual({ ok: false, reason: "Не хватает 1 монет" });
+    expect(canBuy({ source: "shop", priceCoins: 50 }, 49, false)).toEqual({ ok: false, reason: "Не хватает 1 монеты" });
     expect(canBuy({ source: "shop", priceCoins: 50 }, 80, true).ok).toBe(false);
     expect(canBuy({ source: "shop", priceCoins: 50 }, 50, false).ok).toBe(true);
   });

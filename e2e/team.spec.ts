@@ -12,6 +12,7 @@ async function login(browser: Browser, email: string): Promise<Page> {
 
 test("ТЗ demo: team, request, Kanban to Review, chat, teacher points", async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough");
+  test.slow(); // three accounts and ~40 steps: on a loaded dev machine it sat right at the 3-minute limit
   const lead = await login(browser, "student2@kotlid.local");
   await lead.goto("/team");
   await lead.getByLabel("Название новой команды").fill("Котострой");

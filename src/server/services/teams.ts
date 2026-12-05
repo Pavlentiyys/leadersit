@@ -14,6 +14,7 @@ import {
   teams,
   user,
 } from "@/server/db/schema";
+import { award } from "./achievements";
 import { listModules } from "./attempts";
 
 export class TeamError extends Error {
@@ -130,6 +131,8 @@ async function refreshStatus(teamId: string) {
     await db.update(teams).set({ status }).where(eq(teams.id, teamId));
     await audit(null, `team.status.${status}`, "team", teamId, team.groupId, { ratings, threshold });
   }
+  // «Командный кот»: everyone in a formed team (idempotent, so late joiners get it too)
+  if (status !== "forming") for (const m of members) await award(m.userId, "team-cat", `team:${teamId}`);
   return { status, check: checkTeam(ratings, threshold) };
 }
 
