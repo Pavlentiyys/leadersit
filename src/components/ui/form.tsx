@@ -69,9 +69,9 @@ export function Field({
   );
 }
 
-export function SubmitButton({ children, pending }: { children: ReactNode; pending?: boolean }) {
+export function SubmitButton({ children, pending, disabled }: { children: ReactNode; pending?: boolean; disabled?: boolean }) {
   return (
-    <button type="submit" disabled={pending} aria-busy={pending || undefined} className="btn-ink mt-2 w-full">
+    <button type="submit" disabled={pending || disabled} aria-busy={pending || undefined} className="btn-ink mt-2 w-full">
       {pending ? "Секунду…" : children}
     </button>
   );

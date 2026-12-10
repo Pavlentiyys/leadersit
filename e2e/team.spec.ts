@@ -52,6 +52,20 @@ test("ТЗ demo: team, request, Kanban to Review, chat, teacher points", async (
   const teacher = await login(browser, "teacher@kotlid.local");
   await teacher.getByRole("link", { name: "Котострой" }).click();
   await expect(teacher.getByText("Коты, стендап в 10:00")).toBeVisible();
+  const teamUrl = teacher.url();
+
+  // TC-06: a student outside the team who knows the team's address doesn't get its chat or board
+  const outsider = await login(browser, "student1@kotlid.local");
+  await outsider.goto(teamUrl);
+  await expect(outsider).toHaveURL(/\/map$/); // sent home, the team page never renders
+  const lobby = await outsider.context().newPage(); // the redirect above may still be settling in that tab
+  await lobby.goto("/team");
+  await expect(lobby.getByRole("heading", { name: "Своя команда", level: 1 })).toBeVisible(); // the lobby, not a team space
+  await expect(lobby.getByRole("listitem").filter({ hasText: "Котострой" }).getByRole("button", { name: "Подать заявку" })).toBeVisible();
+  await expect(lobby.getByRole("heading", { name: "Котострой" })).toHaveCount(0);
+  await expect(lobby.getByText("Коты, стендап в 10:00")).toHaveCount(0);
+  await expect(lobby.getByText("Сверстать карту курса")).toHaveCount(0);
+  await outsider.context().close();
   await expect(teacher.getByText("Сверстать карту курса")).toBeVisible();
   await teacher.goto("/teacher");
   const row = teacher.getByRole("row", { name: /Вера Сидорова/ });

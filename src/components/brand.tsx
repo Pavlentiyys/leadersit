@@ -96,6 +96,17 @@ export function RingWardrobe({ size, ...p }: IconProps) {
   );
 }
 
+/** Profile: a head-drop resting on its shoulder ring — the student as a mark of their own. */
+export function RingProfile({ size, ...p }: IconProps) {
+  return (
+    <svg {...ring({ size })} {...p}>
+      <circle cx="16" cy="11" r="5.6" stroke="currentColor" strokeWidth="2.2" />
+      <path d="M5 28c.8-5.6 5.4-9 11-9s10.2 3.4 11 9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="16" cy="11" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Mark: a dropped pigment with its rings — every decision leaves a ring. */
 export function KotlidMark(props: SVGProps<SVGSVGElement>) {
   return (

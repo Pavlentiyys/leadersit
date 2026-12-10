@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
 import { authClient } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/lib/password";
 
 export function ResetForm() {
@@ -11,6 +12,7 @@ export function ResetForm() {
   const router = useRouter();
   const token = params.get("token");
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
 
   if (!token || params.get("error")) {
@@ -38,11 +40,11 @@ export function ResetForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       {error ? <FormAlert>{error}</FormAlert> : null}
       <Field label="Новый пароль" name="password" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required />
       <Field label="Повтори пароль" name="password2" type="password" autoComplete="new-password" required />
-      <SubmitButton pending={pending}>Сохранить</SubmitButton>
+      <SubmitButton pending={pending} disabled={!hydrated}>Сохранить</SubmitButton>
     </form>
   );
 }

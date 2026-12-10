@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { decideAction, leaveTeamAction } from "@/actions/team";
 import type { TeamCheck } from "@/domain/progress";
@@ -72,7 +73,7 @@ export function TeamSpace({
               {members.map((m) => (
                 <li key={m.userId} className="flex items-center justify-between rounded-2xl bg-paper px-4 py-3 shadow-sheet">
                   <span>
-                    <b className="text-ink">{m.nickname}</b> <span className="text-ink-soft">· {m.isLeader ? "лидер" : m.teamRole}</span>
+                    <Link href={`/u/${encodeURIComponent(m.nickname)}`} className="font-bold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{m.nickname}</Link> <span className="text-ink-soft">· {m.isLeader ? "лидер" : m.teamRole}</span>
                   </span>
                   <span className="font-display text-xl font-bold text-ink tnum" aria-label={`Рейтинг ${m.rating}`}>
                     {m.rating}
@@ -86,7 +87,7 @@ export function TeamSpace({
               <ul className="mt-3 flex flex-col gap-2">
                 {requests.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 shadow-sheet">
-                    <b className="text-ink">{r.nickname}</b>
+                    <Link href={`/u/${encodeURIComponent(r.nickname)}`} className="font-bold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink" aria-label={`${r.nickname} — открыть профиль`}>{r.nickname}</Link>
                     {isLeader ? (
                       <span className="flex gap-2">
                         <button type="button" className="btn-ink h-10 px-4" disabled={pending} onClick={() => start(async () => { const x = await decideAction(r.id, true); if (!x.ok) setError(x.error); })}>

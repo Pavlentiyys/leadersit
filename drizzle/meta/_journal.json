@@ -36,6 +36,13 @@
       "when": 1796387159044,
       "tag": "0004_team_journals",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796547537148,
+      "tag": "0005_student_profiles",
+      "breakpoints": true
     }
   ]
 }

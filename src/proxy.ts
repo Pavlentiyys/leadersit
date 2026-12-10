@@ -14,6 +14,7 @@ export const config = {
     "/map/:path*",
     "/m/:path*",
     "/profile/:path*",
+    "/u/:path*",
     "/wardrobe/:path*",
     "/shop/:path*",
     "/achievements/:path*",

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RingCourse, RingRank, RingShop, RingTeam, RingWardrobe } from "@/components/brand";
+import { RingCourse, RingProfile, RingRank, RingShop, RingTeam, RingWardrobe } from "@/components/brand";
 
 const ITEMS = [
   { href: "/map", label: "Курс", Icon: RingCourse, match: ["/map", "/m/"] },
@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/leaderboard", label: "Рейтинг", Icon: RingRank, match: ["/leaderboard"] },
   { href: "/shop", label: "Магазин", Icon: RingShop, match: ["/shop"] },
   { href: "/wardrobe", label: "Гардероб", Icon: RingWardrobe, match: ["/wardrobe"] },
+  { href: "/profile", label: "Профиль", Icon: RingProfile, match: ["/profile", "/u/"] },
 ] as const;
 
 type Variant = "top" | "bottom";

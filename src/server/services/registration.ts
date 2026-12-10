@@ -8,7 +8,8 @@ import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { enrollments, inviteCodes, pdConsents, user } from "@/server/db/schema";
 
-export const NICKNAME_RE = /^[a-zA-Zа-яА-ЯёЁ0-9_-]{3,24}$/;
+import { NICKNAME_RE } from "@/lib/nickname-param";
+export { NICKNAME_RE };
 
 export const registerInput = z.object({
   email: z.email({ error: "Похоже, в почте опечатка" }).transform((s) => s.trim().toLowerCase()),

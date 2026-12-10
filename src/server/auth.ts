@@ -94,7 +94,9 @@ export const auth = betterAuth({
     enabled: true,
     storage: "database",
     // Limits are per IP. A university classroom shares one NAT address and everyone signs in at
-    // the start of a class, so the default (3 per 10 s) would lock students out.
+    // the start of a class, so the default (3 per 10 s) would lock students out. Note: Better Auth's
+    // window is not fixed — the count only resets after `window` seconds with no request at all, so
+    // `max` is the number of sign-ins one IP gets while they keep coming at least once a minute.
     customRules: {
       "/sign-in/email": { window: 60, max: 60 },
       "/request-password-reset": { window: 60, max: 10 },

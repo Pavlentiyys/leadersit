@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AuthCard, Field, FormAlert, SubmitButton } from "@/components/ui/form";
 import { authClient } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function ForgotPasswordPage() {
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   const [sent, setSent] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -28,9 +30,9 @@ export default function ForgotPasswordPage() {
           </Link>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
           <Field label="Почта" name="email" type="email" autoComplete="email" required />
-          <SubmitButton pending={pending}>Отправить ссылку</SubmitButton>
+          <SubmitButton pending={pending} disabled={!hydrated}>Отправить ссылку</SubmitButton>
         </form>
       )}
     </AuthCard>

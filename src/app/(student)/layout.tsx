@@ -66,7 +66,7 @@ async function Hud() {
         <Coin className="size-6" />
         <span data-testid="hud-coins">{hud.coins}</span>
       </Link>
-      <Link href="/wardrobe" className="hidden text-sm font-semibold text-ink-pool underline lg:inline" aria-label={`${user.nickname} — гардероб и достижения`}>
+      <Link href="/profile" className="hidden text-sm font-semibold text-ink-pool underline lg:inline" aria-label={`${user.nickname} — мой профиль`}>
         {user.nickname}
       </Link>
       <SoundToggle />

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { registerAction, type RegisterState } from "@/actions/register";
 import { PD_CONSENT_TEXT } from "@/content/legal-text";
 import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
@@ -27,8 +27,17 @@ export function RegisterForm() {
     state && !state.ok ? ("fieldErrors" in state ? state.fieldErrors : state.field ? { [state.field]: state.message } : {}) : {};
   const formError = state && !state.ok && !("fieldErrors" in state) && !state.field ? state.message : null;
 
+  // A form `action` makes React reset the form after every submit, so a wrong code or a taken
+  // nickname would wipe everything typed (password and consent too). With JS on, dispatch from
+  // onSubmit instead: no reset. Without JS the plain `action` still posts the form.
+  function keepFields(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onSubmit={keepFields} className="flex flex-col gap-4" noValidate>
       {formError ? <FormAlert>{formError}</FormAlert> : null}
       <Field label="Код группы" name="inviteCode" defaultValue={params.get("code") ?? ""} autoComplete="off" error={fieldErrors.inviteCode} required />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -38,18 +47,20 @@ export function RegisterForm() {
       <Field label="Ник для рейтинга" name="nickname" autoComplete="nickname" hint="Его видят одногруппники вместо имени" error={fieldErrors.nickname} required />
       <Field label="Почта" name="email" type="email" autoComplete="email" error={fieldErrors.email} required />
       <Field label="Пароль" name="password" type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={fieldErrors.password} required minLength={PASSWORD_MIN} />
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="consent" className="mt-0.5 size-5 shrink-0 accent-[var(--ink-pool)]" aria-describedby="consent-text" />
-        <span>
-          Согласен(на) на обработку персональных данных.{" "}
-          <details className="mt-1 text-ink-soft">
-            <summary className="cursor-pointer underline">Текст согласия</summary>
-            <p id="consent-text" className="mt-1">
-              {PD_CONSENT_TEXT}
-            </p>
-          </details>
-        </span>
-      </label>
+      {/* the consent text sits outside the <label>: a <summary> inside a label is interactive content in a
+          label, and the whole text would become the checkbox's accessible name */}
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="consent" className="mt-0.5 size-5 shrink-0 accent-[var(--ink-pool)]" aria-describedby="consent-text" />
+          <span>Согласен(на) на обработку персональных данных.</span>
+        </label>
+        <details className="ml-8 text-ink-soft">
+          <summary className="cursor-pointer underline">Текст согласия</summary>
+          <p id="consent-text" className="mt-1">
+            {PD_CONSENT_TEXT}
+          </p>
+        </details>
+      </div>
       {fieldErrors.consent ? <p className="-mt-2 text-sm text-danger">{fieldErrors.consent}</p> : null}
       <SubmitButton pending={pending}>Создать аккаунт</SubmitButton>
       <p className="text-center text-sm text-ink-soft">

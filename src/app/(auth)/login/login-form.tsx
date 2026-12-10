@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
 import { authClient } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 /** Only allow same-site relative redirects. */
 function safeNext(next: string | null): string {
@@ -14,6 +15,7 @@ export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [pending, setPending] = useState(false);
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
@@ -46,7 +48,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       {params.get("reset") === "1" ? <FormAlert tone="ok">Пароль изменён — войди с новым паролем.</FormAlert> : null}
       {error ? <FormAlert>{error}</FormAlert> : null}
       {unverifiedEmail ? (
@@ -63,7 +65,7 @@ export function LoginForm() {
       ) : null}
       <Field label="Почта" name="email" type="email" autoComplete="email" required />
       <Field label="Пароль" name="password" type="password" autoComplete="current-password" required />
-      <SubmitButton pending={pending}>Войти</SubmitButton>
+      <SubmitButton pending={pending} disabled={!hydrated}>Войти</SubmitButton>
       <div className="flex justify-between text-sm">
         <Link href="/forgot-password" className="underline">
           Забыл пароль?

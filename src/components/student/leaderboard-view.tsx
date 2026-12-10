@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CatBadge } from "@/components/cat-badge";
 import { plural } from "@/lib/plural";
 import type { GroupLeaderRow, StudentLeaderRow } from "@/server/services/leaderboard";
@@ -18,7 +19,9 @@ function StudentRow({ row }: { row: StudentLeaderRow }) {
       </span>
       <CatBadge spec={row.cat} size={40} />
       <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate font-semibold">{row.nickname}</span>
+        <Link href={me ? "/profile" : `/u/${encodeURIComponent(row.nickname)}`} className="truncate font-semibold underline decoration-current/30 underline-offset-4 hover:decoration-current">
+          {row.nickname}
+        </Link>
         {me ? (
           <span className="shrink-0 rounded-full bg-on-ink/15 px-2 py-0.5 text-xs font-semibold">
             ты<span className="sr-only">, это твоя строка</span>

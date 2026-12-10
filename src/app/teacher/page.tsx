@@ -47,6 +47,7 @@ const ACTION_LABEL: Record<string, string> = {
   "task.moved": "перенёс(ла) задачу",
   "task.edited": "изменил(а) задачу",
   "score.added": "начислил(а) баллы",
+  "profile.updated": "обновил(а) профиль",
   "invite.created": "создал(а) код приглашения",
   "invite.revoked": "отозвал(а) код приглашения",
   "schedule.set": "изменил(а) расписание модуля",
@@ -109,7 +110,15 @@ async function Groups() {
                     <tbody>
                       {students.map((s) => (
                         <tr key={s.id} className="border-b border-ink-pool/6 last:border-0">
-                          <td className="px-4 py-2.5 text-ink">{s.name}</td>
+                          <td className="px-4 py-2.5 text-ink">
+                            {s.nickname ? (
+                              <Link href={`/teacher/students/${encodeURIComponent(s.nickname)}`} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+                                {s.name}
+                              </Link>
+                            ) : (
+                              s.name
+                            )}
+                          </td>
                           <td className="px-4 py-2.5 text-ink-soft">{s.nickname}</td>
                           <td className="px-4 py-2.5 text-right font-semibold text-ink tnum">{s.rating}</td>
                           <td className="px-4 py-2.5">

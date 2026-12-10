@@ -92,3 +92,23 @@ export const pdConsents = pgTable(
   },
   (t) => [index("pd_consents_user_idx").on(t.userId)],
 );
+
+/**
+ * FR-02: the student's own profile — skills and a short "about". The name lives on `user`
+ * (first_name / last_name). Limits mirror `profileInput` in src/domain/profile.ts.
+ */
+export const studentProfiles = pgTable(
+  "student_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
+    about: text("about").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("student_profiles_skills_max", sql`coalesce(cardinality(${t.skills}), 0) <= 8`),
+    check("student_profiles_about_max", sql`char_length(${t.about}) <= 280`),
+  ],
+);
