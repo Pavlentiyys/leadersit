@@ -174,6 +174,9 @@ test("before the page's JS runs, sign-in and reset can't be sent — and would n
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   for (const [path, button] of [["/login", "Войти"], ["/forgot-password", "Отправить ссылку"]] as const) {
     await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+    // the production build prerenders /login without its form (it reads the address), the dev server with it
+    if ((await page.locator("form").count()) === 0) continue;
     await expect(page.getByRole("button", { name: button }), path).toBeDisabled();
     await expect(page.locator("form"), path).toHaveAttribute("method", "post");
   }
