@@ -5,14 +5,17 @@ import { eq } from "drizzle-orm";
 import { PD_CONSENT_SHA256, PD_POLICY_VERSION } from "@/content/legal";
 import { auth, type Role } from "@/server/auth";
 import { db } from "@/server/db";
+import { demoMode } from "@/server/env";
 import { publishModule } from "@/server/services/content";
 import { backfillAchievements } from "@/server/services/achievements";
 import { syncCosmeticsCatalog } from "@/server/services/shop";
+import { DEMO_PASSWORD } from "@/lib/demo";
 import { m1 } from "@/content/seed/m1";
 import { m2 } from "@/content/seed/m2";
 import { courses, enrollments, groups, groupTeachers, inviteCodes, pdConsents, user } from "@/server/db/schema";
 
-const DEMO_PASSWORD = "kotlid-demo-123";
+/** On a public deployment the admin gets an account only with a password of its own, never the sample one. */
+const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? (process.env.VERCEL ? null : "admin-password-123");
 
 async function ensureUser(opts: { email: string; password: string; firstName: string; lastName: string; nickname: string; role: Role }) {
   const [existing] = await db.select().from(user).where(eq(user.email, opts.email)).limit(1);
@@ -31,6 +34,8 @@ async function ensureUser(opts: { email: string; password: string; firstName: st
 }
 
 async function main() {
+  // the Vercel build runs this on every deployment; sample people belong on the demo stand only
+  if (process.env.VERCEL && !demoMode) return console.log("not a demo stand (DEMO_MODE): nothing to seed");
   let [course] = await db.select().from(courses).limit(1);
   if (!course) [course] = await db.insert(courses).values({ title: "Лидерство в IT", semester: "2027-весна" }).returning();
 
@@ -39,14 +44,16 @@ async function main() {
 
   await db.insert(inviteCodes).values({ code: "DEMO-2027", groupId: group.id, maxUses: 200 }).onConflictDoNothing();
 
-  await ensureUser({
-    email: process.env.SEED_ADMIN_EMAIL ?? "admin@kotlid.local",
-    password: process.env.SEED_ADMIN_PASSWORD ?? "admin-password-123",
-    firstName: "Админ",
-    lastName: "Котлида",
-    nickname: "admin",
-    role: "admin",
-  });
+  if (adminPassword) {
+    await ensureUser({
+      email: process.env.SEED_ADMIN_EMAIL ?? "admin@kotlid.local",
+      password: adminPassword,
+      firstName: "Админ",
+      lastName: "Котлида",
+      nickname: "admin",
+      role: "admin",
+    });
+  } else console.warn("SEED_ADMIN_PASSWORD is not set: no admin account");
 
   const teacherId = await ensureUser({
     email: "teacher@kotlid.local",

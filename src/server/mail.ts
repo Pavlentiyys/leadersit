@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { mailEnabled } from "./env";
 
 const transport = nodemailer.createTransport({
   host: process.env.SMTP_HOST ?? "localhost",
@@ -13,6 +14,10 @@ const FROM = process.env.SMTP_FROM ?? "Котлид <no-reply@kotlid.local>";
 export type Mail = { to: string; subject: string; text: string; html?: string };
 
 export async function sendMail(mail: Mail) {
+  if (!mailEnabled) {
+    console.warn(`mail is off (no SMTP_HOST): «${mail.subject}» was not sent`);
+    return;
+  }
   await transport.sendMail({ from: FROM, ...mail });
 }
 

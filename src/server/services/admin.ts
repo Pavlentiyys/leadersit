@@ -6,6 +6,7 @@ import { groupName, teacherInput, thresholdInput } from "@/domain/admin";
 import { m1 } from "@/content/seed/m1";
 import { m2 } from "@/content/seed/m2";
 import { auth } from "@/server/auth";
+import { mailEnabled } from "@/server/env";
 import { db } from "@/server/db";
 import { account, auditLog, courses, enrollments, groups, groupTeachers, moduleAttempts, modules, moduleVersions, session, settings, user } from "@/server/db/schema";
 import { ContentValidationError, publishModule } from "./content";
@@ -126,6 +127,7 @@ export async function listTeachers(actor: Actor) {
 
 /** Sends the «set your password» link (Better Auth reset flow). Server-side call → invitation wording. */
 async function sendPasswordLink(email: string) {
+  if (!mailEnabled) return false;
   try {
     await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
     return true;

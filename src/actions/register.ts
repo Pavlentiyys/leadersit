@@ -1,10 +1,12 @@
 "use server";
 import { headers } from "next/headers";
+import { mailEnabled } from "@/server/env";
 import { registerInput, registerStudent, type RegisterResult } from "@/server/services/registration";
 
 export type RegisterState = RegisterResult | { ok: false; fieldErrors: Record<string, string>; message: string } | null;
 
 export async function registerAction(_prev: RegisterState, form: FormData): Promise<RegisterState> {
+  if (!mailEnabled) return { ok: false, fieldErrors: {}, message: "Регистрация на этом стенде отключена" };
   const parsed = registerInput.safeParse({
     email: form.get("email"),
     password: form.get("password"),

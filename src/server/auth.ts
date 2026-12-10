@@ -4,13 +4,17 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
+import { baseUrl, demoMode } from "./env";
 import * as schema from "./db/schema";
 import { actionEmail, sendMail } from "./mail";
 import { PASSWORD_MIN } from "@/lib/password";
 
+/** All that visitors of the demo stand may do with the shared accounts over HTTP. */
+const DEMO_ALLOWED = new Set(["/sign-in/email", "/sign-out", "/get-session"]);
+
 export const auth = betterAuth({
   appName: "Котлид",
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: baseUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -85,6 +89,9 @@ export const auth = betterAuth({
     // (src/actions/register.ts) validates. Block the public HTTP sign-up endpoint; the
     // server action calls auth.api.signUpEmail directly (no incoming request).
     before: createAuthMiddleware(async (ctx) => {
+      if (demoMode && ctx.request && !DEMO_ALLOWED.has(ctx.path)) {
+        throw new APIError("FORBIDDEN", { message: "На демо-стенде это отключено" });
+      }
       if (ctx.path === "/sign-up/email" && ctx.request) {
         throw new APIError("FORBIDDEN", { message: "Регистрация доступна только по коду группы" });
       }
