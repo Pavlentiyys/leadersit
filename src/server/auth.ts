@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
-import { baseUrl, demoMode } from "./env";
+import { authSecret, baseUrl, demoMode } from "./env";
 import * as schema from "./db/schema";
 import { actionEmail, sendMail } from "./mail";
 import { PASSWORD_MIN } from "@/lib/password";
@@ -15,7 +15,7 @@ const DEMO_ALLOWED = new Set(["/sign-in/email", "/sign-out", "/get-session"]);
 export const auth = betterAuth({
   appName: "Котлид",
   baseURL: baseUrl,
-  secret: process.env.BETTER_AUTH_SECRET,
+  secret: authSecret,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
