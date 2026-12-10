@@ -29,7 +29,7 @@ export function ColumnChart({ title, points, unit }: { title: string; points: Po
         <span id={titleId} className="font-semibold text-ink">
           {title}
         </span>
-        <span className="text-sm text-ink-soft" aria-live="polite">
+        <span className="shrink-0 text-sm text-ink-soft" aria-live="polite">
           {on ? (
             <>
               <b className="text-ink">{unit(on.value)}</b> · {on.label}

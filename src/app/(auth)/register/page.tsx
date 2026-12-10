@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Регистрация" };
 
 export default function RegisterPage() {
   return (
-    <AuthCard title="Добро пожаловать в Котлид" subtitle="Код группы выдаёт преподаватель.">
+    <AuthCard title="Добро пожаловать в Котлид" subtitle={mailEnabled ? "Код группы выдаёт преподаватель." : undefined}>
       {mailEnabled ? (
         <Suspense>
           <RegisterForm />

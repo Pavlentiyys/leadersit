@@ -167,6 +167,10 @@ a {
 .field[aria-invalid="true"] {
   border-color: var(--danger);
 }
+.field:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 /* Display lettering lifted from a dark marbled sheet; solid ink until the sheet exists. */
 .marble-text {
