@@ -1,8 +1,12 @@
 "use client";
+import { LockSimple, Paperclip } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { commentAction, createTaskAction, moveTaskAction, taskDetailsAction, updateTaskAction } from "@/actions/team";
+import { commentAction, createTaskAction, moveTaskAction, removeFileAction, taskDetailsAction, updateTaskAction } from "@/actions/team";
+import { LockControl } from "@/components/teacher/lock-control";
+import { FileChip, FilePicker, uploadFile } from "./files";
+import { LockNotice } from "./lock-notice";
 
-export type BoardTask = { id: string; number: number; title: string; description: string; status: string; deadline: string | null; assigneeId: string | null; assignee: string | null };
+export type BoardTask = { id: string; number: number; title: string; description: string; status: string; deadline: string | null; assigneeId: string | null; assignee: string | null; lockedAt: string | null; files: number };
 type Member = { id: string; nickname: string };
 
 const COLUMNS = [
@@ -16,7 +20,11 @@ const LABEL: Record<string, string> = Object.fromEntries(COLUMNS);
 const dt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "Europe/Moscow" });
 const dtt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
 
-export function Kanban({ teamId, tasks, members }: { teamId: string; tasks: BoardTask[]; members: Member[] }) {
+/**
+ * The team's board. Students edit it unless the teacher locked the team (`locked`) or a task;
+ * the teacher reads it and locks (`teacher`). The server enforces all of this — see board.ts.
+ */
+export function Kanban({ teamId, tasks, members, me = null, locked = false, teacher = false }: { teamId: string; tasks: BoardTask[]; members: Member[]; me?: string | null; locked?: boolean; teacher?: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -29,7 +37,7 @@ export function Kanban({ teamId, tasks, members }: { teamId: string; tasks: Boar
 
   return (
     <div>
-      <NewTask members={members} disabled={pending} onCreate={(input) => run(() => createTaskAction(teamId, input))} />
+      {locked || teacher ? null : <NewTask members={members} disabled={pending} onCreate={(input) => run(() => createTaskAction(teamId, input))} />}
       {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
       <div className="mt-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
         {COLUMNS.map(([status, label]) => {
@@ -42,19 +50,33 @@ export function Kanban({ teamId, tasks, members }: { teamId: string; tasks: Boar
               {col.map((t) => (
                 <article key={t.id} className="rounded-2xl bg-paper p-3 shadow-sheet">
                   <button type="button" className="text-left" onClick={() => setOpenId(t.id)}>
-                    <span className="text-xs font-semibold text-ink-soft tnum">#{t.number}</span>
+                    <span className="flex items-center gap-2 text-xs font-semibold text-ink-soft tnum">
+                      #{t.number}
+                      {t.lockedAt ? (
+                        <span className="inline-flex items-center gap-1 text-ink-pool">
+                          <LockSimple size={14} weight="fill" aria-hidden="true" /> заблокирована
+                        </span>
+                      ) : null}
+                      {t.files ? (
+                        <span className="inline-flex items-center gap-0.5">
+                          <Paperclip size={14} weight="bold" aria-hidden="true" />
+                          <span className="sr-only">файлов: </span>
+                          {t.files}
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="block font-semibold leading-snug text-ink">{t.title}</span>
                   </button>
                   <p className="mt-1 text-sm text-ink-soft">
                     {t.assignee ?? "без ответственного"}
                     {t.deadline ? ` · до ${dt.format(new Date(t.deadline))}` : ""}
                   </p>
-                  <label className="mt-2 block text-xs font-semibold text-ink-soft">
+                  {teacher ? null : <label className="mt-2 block text-xs font-semibold text-ink-soft">
                     Статус
                     <select
-                      className="field mt-1 h-9 px-2 text-sm"
+                      className="field field-sm mt-1"
                       value={t.status}
-                      disabled={pending}
+                      disabled={pending || locked || !!t.lockedAt}
                       onChange={(e) => run(() => moveTaskAction(t.id, e.target.value))}
                     >
                       {COLUMNS.map(([s, l]) => (
@@ -63,14 +85,14 @@ export function Kanban({ teamId, tasks, members }: { teamId: string; tasks: Boar
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </label>}
                 </article>
               ))}
             </section>
           );
         })}
       </div>
-      {openId ? <TaskDialog taskId={openId} members={members} onClose={() => setOpenId(null)} /> : null}
+      {openId ? <TaskDialog taskId={openId} members={members} me={me} teamLocked={locked} teacher={teacher} onClose={() => setOpenId(null)} /> : null}
     </div>
   );
 }
@@ -115,7 +137,23 @@ function NewTask({ members, disabled, onCreate }: { members: Member[]; disabled:
 
 type Details = Extract<Awaited<ReturnType<typeof taskDetailsAction>>, { ok: true }>["data"];
 
-function TaskDialog({ taskId, members, onClose }: { taskId: string; members: Member[]; onClose: () => void }) {
+const EVENT: Record<string, string> = {
+  created: "создал(а) задачу",
+  commented: "оставил(а) комментарий",
+  assigned: "сменил(а) ответственного",
+  edited: "изменил(а) задачу",
+  locked: "заблокировал(а) задачу",
+  unlocked: "снял(а) блокировку",
+};
+function describe(ev: Details["events"][number]) {
+  const file = ev.meta && typeof ev.meta.file === "string" ? ` «${ev.meta.file}»` : "";
+  if (ev.action === "moved") return `перенёс(ла): ${LABEL[ev.from ?? ""]} → ${LABEL[ev.to ?? ""]}`;
+  if (ev.action === "attached") return `прикрепил(а) файл${file}`;
+  if (ev.action === "detached") return `удалил(а) файл${file}`;
+  return EVENT[ev.action] ?? "изменил(а) задачу";
+}
+
+function TaskDialog({ taskId, members, me, teamLocked, teacher, onClose }: { taskId: string; members: Member[]; me: string | null; teamLocked: boolean; teacher: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<Details | null>(null);
   const [comment, setComment] = useState("");
@@ -129,9 +167,20 @@ function TaskDialog({ taskId, members, onClose }: { taskId: string; members: Mem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
 
+  /** Run a change; on success reload the card, otherwise show why not (a lock may have appeared meanwhile). */
+  const act = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, done?: () => void) =>
+    start(async () => {
+      setError(null);
+      const r = await fn();
+      if (!r.ok) return setError(r.error);
+      done?.();
+      await load();
+    });
+
   const t = data?.task;
+  const canEdit = !teacher && !teamLocked && !t?.lockedAt;
   return (
-    <dialog ref={ref} onClose={onClose} className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-[var(--radius-sheet)] bg-paper p-0 text-ink shadow-sheet backdrop:bg-ink-pool/40">
+    <dialog ref={ref} onClose={onClose} aria-label={t ? `Задача #${t.number}: ${t.title}` : "Задача"} className="m-auto w-[min(44rem,calc(100vw-2rem))] rounded-[var(--radius-sheet)] bg-paper p-0 text-ink shadow-sheet backdrop:bg-ink-pool/40">
       {!t ? (
         <p className="p-6">{error ?? "Загружаем…"}</p>
       ) : (
@@ -140,55 +189,91 @@ function TaskDialog({ taskId, members, onClose }: { taskId: string; members: Mem
             <p className="text-sm font-semibold text-ink-soft tnum">
               #{t.number} · {LABEL[t.status]}
             </p>
-            <button type="button" className="btn-line h-10 px-4" onClick={() => ref.current?.close()}>
+            <button type="button" className="btn-line btn-sm" onClick={() => ref.current?.close()}>
               Закрыть
             </button>
           </div>
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              start(async () => {
-                const r = await updateTaskAction(taskId, { title: f.get("title"), description: f.get("description"), assigneeId: f.get("assignee") || null, deadline: f.get("deadline") || null });
-                if (!r.ok) setError(r.error);
-                else void load();
-              });
-            }}
-          >
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              Название
-              <input name="title" className="field" defaultValue={t.title} required minLength={3} maxLength={120} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold">
-              Описание
-              <textarea name="description" className="field h-28 py-2" defaultValue={t.description} maxLength={4000} />
-            </label>
-            <div className="grid gap-3 sm:grid-cols-2">
+          {teacher ? <LockControl kind="task" id={t.id} locked={!!t.lockedAt} reason={t.lockReason} onChange={() => void load()} /> : null}
+          {!teacher && teamLocked ? <LockNotice>Преподаватель заблокировал изменения в команде.</LockNotice> : null}
+          {!teacher && !teamLocked && t.lockedAt ? <LockNotice reason={t.lockReason}>Преподаватель заблокировал эту задачу.</LockNotice> : null}
+          {error ? (
+            <p className="text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          {canEdit ? (
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                act(() => updateTaskAction(taskId, { title: f.get("title"), description: f.get("description"), assigneeId: f.get("assignee") || null, deadline: f.get("deadline") || null }));
+              }}
+            >
               <label className="flex flex-col gap-1 text-sm font-semibold">
-                Ответственный
-                <select name="assignee" className="field" defaultValue={t.assigneeId ?? ""}>
-                  <option value="">—</option>
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nickname}
-                    </option>
-                  ))}
-                </select>
+                Название
+                <input name="title" className="field" defaultValue={t.title} required minLength={3} maxLength={120} />
               </label>
               <label className="flex flex-col gap-1 text-sm font-semibold">
-                Срок
-                <input type="date" name="deadline" className="field" defaultValue={t.deadline ? new Date(t.deadline).toISOString().slice(0, 10) : ""} />
+                Описание
+                <textarea name="description" className="field field-area" defaultValue={t.description} maxLength={4000} />
               </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  Ответственный
+                  <select name="assignee" className="field" defaultValue={t.assigneeId ?? ""}>
+                    <option value="">—</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.nickname}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  Срок
+                  <input type="date" name="deadline" className="field" defaultValue={t.deadline ? new Date(t.deadline).toISOString().slice(0, 10) : ""} />
+                </label>
+              </div>
+              <button type="submit" className="btn-ink self-start" disabled={pending}>
+                Сохранить
+              </button>
+            </form>
+          ) : (
+            <div>
+              <h2 className="font-display text-2xl font-bold text-ink-pool">{t.title}</h2>
+              <p className="mt-1 text-ink-soft">
+                {members.find((m) => m.id === t.assigneeId)?.nickname ?? "без ответственного"}
+                {t.deadline ? ` · до ${dt.format(new Date(t.deadline))}` : ""}
+              </p>
+              {t.description ? <p className="mt-3 whitespace-pre-line">{t.description}</p> : null}
             </div>
-            <button type="submit" className="btn-ink self-start" disabled={pending}>
-              Сохранить
-            </button>
-            {error ? <p className="text-danger" role="alert">{error}</p> : null}
-          </form>
+          )}
+
+          <section aria-label="Файлы">
+            <h3 className="font-display text-xl font-bold text-ink-pool">Файлы</h3>
+            {data.files.length ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {data.files.map((f) => (
+                  <li key={f.id} className="max-w-full">
+                    <FileChip file={f} disabled={pending} onRemove={canEdit && f.uploaderId === me ? () => confirm(`Удалить файл «${f.name}»?`) && act(() => removeFileAction(f.id)) : undefined} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-ink-soft">Пока нет.</p>
+            )}
+            {canEdit ? (
+              <div className="mt-3">
+                <FilePicker label={pending ? "Секунду…" : "Прикрепить файл"} disabled={pending} onPick={(f) => act(() => uploadFile(f, { taskId }))} />
+              </div>
+            ) : null}
+          </section>
 
           <section>
             <h3 className="font-display text-xl font-bold text-ink-pool">Комментарии</h3>
+            {data.comments.length === 0 && !canEdit ? <p className="mt-1 text-ink-soft">Пока нет.</p> : null}
             <ul className="mt-2 flex flex-col gap-2">
               {data.comments.map((c) => (
                 <li key={c.id} className="rounded-2xl bg-paper-deep/70 px-3 py-2">
@@ -199,27 +284,26 @@ function TaskDialog({ taskId, members, onClose }: { taskId: string; members: Mem
                 </li>
               ))}
             </ul>
-            <form
-              className="mt-2 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                start(async () => {
-                  const r = await commentAction(taskId, comment);
-                  if (r.ok) {
-                    setComment("");
-                    void load();
-                  } else setError(r.error);
-                });
-              }}
-            >
-              <label className="sr-only" htmlFor="task-comment">
-                Комментарий
-              </label>
-              <input id="task-comment" className="field" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Комментарий" maxLength={2000} />
-              <button type="submit" className="btn-line shrink-0" disabled={pending || !comment.trim()}>
-                Отправить
-              </button>
-            </form>
+            {canEdit ? (
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  act(
+                    () => commentAction(taskId, comment),
+                    () => setComment(""),
+                  );
+                }}
+              >
+                <label className="sr-only" htmlFor="task-comment">
+                  Комментарий
+                </label>
+                <input id="task-comment" className="field" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Комментарий" maxLength={2000} />
+                <button type="submit" className="btn-line shrink-0" disabled={pending || !comment.trim()}>
+                  Отправить
+                </button>
+              </form>
+            ) : null}
           </section>
 
           <section>
@@ -227,8 +311,7 @@ function TaskDialog({ taskId, members, onClose }: { taskId: string; members: Mem
             <ol className="mt-2 flex flex-col gap-1 text-sm">
               {data.events.map((ev) => (
                 <li key={ev.id} className="text-ink">
-                  <span className="text-ink-soft tnum">{dtt.format(new Date(ev.at))}</span> · <b>{ev.actor ?? "система"}</b>{" "}
-                  {ev.action === "moved" ? `перенёс(ла): ${LABEL[ev.from ?? ""]} → ${LABEL[ev.to ?? ""]}` : ev.action === "created" ? "создал(а) задачу" : ev.action === "commented" ? "оставил(а) комментарий" : ev.action === "assigned" ? "сменил(а) ответственного" : "изменил(а) задачу"}
+                  <span className="text-ink-soft tnum">{dtt.format(new Date(ev.at))}</span> · <b>{ev.actor ?? "система"}</b> {describe(ev)}
                 </li>
               ))}
             </ol>

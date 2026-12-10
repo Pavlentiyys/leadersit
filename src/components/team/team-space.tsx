@@ -5,6 +5,7 @@ import { decideAction, leaveTeamAction } from "@/actions/team";
 import type { TeamCheck } from "@/domain/progress";
 import { Reveal } from "@/components/motion";
 import { Kanban, type BoardTask } from "./kanban";
+import { LockNotice } from "./lock-notice";
 import { TeamChat } from "./team-chat";
 
 type Member = { userId: string; nickname: string; teamRole: string; rating: number; isLeader: boolean };
@@ -18,7 +19,7 @@ export function TeamSpace({
   check,
 }: {
   me: string;
-  team: { id: string; name: string; status: string; leaderId: string | null };
+  team: { id: string; name: string; status: string; leaderId: string | null; locked: boolean; lockReason: string | null };
   members: Member[];
   board: BoardTask[];
   requests: { id: string; nickname: string }[];
@@ -64,8 +65,14 @@ export function TeamSpace({
         </div>
       ) : null}
 
+      {team.locked ? (
+        <div className="mt-6">
+          <LockNotice reason={team.lockReason}>Преподаватель заблокировал доску и состав команды. Смотреть можно, менять нельзя; чат работает.</LockNotice>
+        </div>
+      ) : null}
+
       <Reveal key={tab} className="mt-6">
-        {tab === "board" ? <Kanban teamId={team.id} tasks={board} members={members.map((m) => ({ id: m.userId, nickname: m.nickname }))} /> : null}
+        {tab === "board" ? <Kanban teamId={team.id} tasks={board} members={members.map((m) => ({ id: m.userId, nickname: m.nickname }))} me={me} locked={team.locked} /> : null}
         {tab === "chat" ? <TeamChat teamId={team.id} me={me} /> : null}
         {tab === "people" ? (
           <div className="grid gap-8 lg:grid-cols-2">
@@ -88,7 +95,7 @@ export function TeamSpace({
                 {requests.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 shadow-sheet">
                     <Link href={`/u/${encodeURIComponent(r.nickname)}`} className="font-bold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink" aria-label={`${r.nickname} — открыть профиль`}>{r.nickname}</Link>
-                    {isLeader ? (
+                    {isLeader && !team.locked ? (
                       <span className="flex gap-2">
                         <button type="button" className="btn-ink h-10 px-4" disabled={pending} onClick={() => start(async () => { const x = await decideAction(r.id, true); if (!x.ok) setError(x.error); })}>
                           Принять
@@ -98,15 +105,17 @@ export function TeamSpace({
                         </button>
                       </span>
                     ) : (
-                      <span className="text-sm text-ink-soft">решает лидер</span>
+                      <span className="text-sm text-ink-soft">{team.locked ? "решает преподаватель" : "решает лидер"}</span>
                     )}
                   </li>
                 ))}
               </ul>
               {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
-              <button type="button" className="mt-8 text-sm font-semibold text-danger underline" disabled={pending} onClick={() => confirm("Выйти из команды?") && start(async () => void (await leaveTeamAction()))}>
-                Выйти из команды
-              </button>
+              {team.locked ? null : (
+                <button type="button" className="mt-8 text-sm font-semibold text-danger underline" disabled={pending} onClick={() => confirm("Выйти из команды?") && start(async () => { const x = await leaveTeamAction(); if (!x.ok) setError(x.error); })}>
+                  Выйти из команды
+                </button>
+              )}
             </div>
           </div>
         ) : null}

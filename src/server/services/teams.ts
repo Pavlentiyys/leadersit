@@ -18,7 +18,7 @@ import { award } from "./achievements";
 import { listModules } from "./attempts";
 
 export class TeamError extends Error {
-  constructor(public code: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RULES", message: string) {
+  constructor(public code: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RULES" | "LOCKED", message: string) {
     super(message);
   }
 }
@@ -158,6 +158,7 @@ export async function requestToJoin(actor: Actor, teamId: string) {
   if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде");
   const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
   if (!team || team.groupId !== (await groupOf(actor.id))) throw new TeamError("NOT_FOUND", "Команда не найдена в твоей группе");
+  if (team.lockedAt) throw membershipLocked();
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, teamId));
   if (n >= TEAM_MAX) throw new TeamError("RULES", `В команде уже ${TEAM_MAX} человек — это максимум`);
   const [existing] = await db.select().from(teamJoinRequests).where(and(eq(teamJoinRequests.teamId, teamId), eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
@@ -167,12 +168,16 @@ export async function requestToJoin(actor: Actor, teamId: string) {
   return req;
 }
 
+/** FR-14: in a locked team only the teacher changes who's in it. */
+const membershipLocked = () => new TeamError("LOCKED", "Преподаватель зафиксировал состав команды");
+
 /** The leader or a teacher of the group approves/rejects (ТЗ 3.3). Approval re-checks the rules. */
 export async function decideRequest(actor: Actor, requestId: string, approve: boolean) {
   const [req] = await db.select().from(teamJoinRequests).where(eq(teamJoinRequests.id, requestId));
   if (!req || req.status !== "pending") throw new TeamError("NOT_FOUND", "Заявка не найдена или уже рассмотрена");
   const team = await assertTeamAccess(actor, req.teamId);
   if (actor.role === "student" && team.leaderId !== actor.id) throw new TeamError("FORBIDDEN", "Решать по заявкам может лидер команды или преподаватель");
+  if (actor.role === "student" && team.lockedAt) throw membershipLocked();
 
   if (approve) {
     await db.transaction(async (tx) => {
@@ -195,6 +200,7 @@ export async function decideRequest(actor: Actor, requestId: string, approve: bo
 export async function leaveTeam(actor: Actor) {
   const team = await myTeam(actor.id);
   if (!team) throw new TeamError("NOT_FOUND", "Ты не в команде");
+  if (team.lockedAt) throw membershipLocked();
   await db.delete(teamMembers).where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, actor.id)));
   if (team.leaderId === actor.id) {
     const [next] = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id)).orderBy(asc(teamMembers.joinedAt)).limit(1);

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProfileCard } from "@/components/student/profile-card";
+import { PeerResults } from "@/components/student/peer-results";
 import { ProfileForm } from "@/components/student/profile-form";
 import { requireUser } from "@/server/dal/session";
+import { peerResultsFor } from "@/server/services/peer";
 import { ownProfile } from "@/server/services/profile";
 
 export const metadata: Metadata = { title: "Профиль" };
@@ -22,7 +25,7 @@ export default function ProfilePage() {
 
 async function Profile() {
   const user = await requireUser(["student"]);
-  const view = await ownProfile(user.id);
+  const [view, reviews] = await Promise.all([ownProfile(user.id), peerResultsFor(user.id, false)]);
   if (!view) redirect("/map");
   // what classmates get: the service drops these two for them, the preview mirrors that
   const asClassmate = { ...view, audience: "classmate" as const, name: null, rating: null };
@@ -37,6 +40,18 @@ async function Profile() {
         <p className="text-sm text-ink-soft">
           Преподаватель видит ещё имя, фамилию и учебный рейтинг ({view.rating?.toLocaleString("ru-RU") ?? "—"}).
         </p>
+      </section>
+      <section aria-labelledby="reviews-title" className="lg:col-span-2">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h2 id="reviews-title" className="font-display text-2xl font-bold text-ink-pool">
+            Отзывы о тебе
+          </h2>
+          <Link href="/reviews" className="font-semibold text-ink-pool underline">
+            Peer-review
+          </Link>
+        </div>
+        <p className="mt-1 text-sm text-ink-soft">Их видишь ты и преподаватель, однокурсники — нет.</p>
+        <PeerResults results={reviews} empty="Пока пусто: отзывы появятся, когда преподаватель проведёт peer-review." />
       </section>
     </div>
   );

@@ -33,7 +33,7 @@ export const SKIN_CATALOG: SkinDef[] = [
 
 export const skinTitle = (code: AccessoryKey) => ACCESSORIES[code].title;
 
-export const ACHIEVEMENT_CODES = ["first-scene", "pack-leader", "flawless", "team-cat", "level-3", "level-5"] as const;
+export const ACHIEVEMENT_CODES = ["first-scene", "pack-leader", "flawless", "team-cat", "fair-review", "backbone", "level-3", "level-5"] as const;
 export type AchievementCode = (typeof ACHIEVEMENT_CODES)[number];
 
 export type AchievementDef = {
@@ -50,6 +50,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { code: "pack-leader", title: "Вожак стаи", description: "Доведи сцену с командой до финала на три звезды.", rarity: "epic", rewardSkin: "crown" },
   { code: "flawless", title: "Без единой ошибки", description: "Ответь верно на все вопросы квиза в зачётной попытке.", rarity: "rare", rewardSkin: "medal" },
   { code: "team-cat", title: "Командный кот", description: "Стань участником сформированной команды.", rarity: "rare", rewardSkin: "shades" },
+  { code: "fair-review", title: "Честный отзыв", description: "Сдай все отзывы, которые назначил преподаватель, в раунде peer-review.", rarity: "common", rewardSkin: null },
+  { code: "backbone", title: "Надёжное плечо", description: "Получи в раунде peer-review среднюю оценку 4,5 или выше минимум от двух человек.", rarity: "rare", rewardSkin: null },
   { code: "level-3", title: "Третий уровень", description: "Набери опыт до 3-го уровня.", rarity: "common", rewardSkin: null },
   { code: "level-5", title: "Уровень 5", description: "Набери опыт до 5-го уровня.", rarity: "epic", rewardSkin: "bell" },
 ];

@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { createTeamAction, joinTeamAction } from "@/actions/team";
 import { RingTeam } from "@/components/brand";
 
-type LobbyTeam = { id: string; name: string; members: number; status: string; requested: boolean };
+type LobbyTeam = { id: string; name: string; members: number; status: string; requested: boolean; locked: boolean };
 
 export function TeamLobby({ teams, threshold }: { teams: LobbyTeam[]; threshold: number }) {
   const [name, setName] = useState("");
@@ -63,8 +63,8 @@ export function TeamLobby({ teams, threshold }: { teams: LobbyTeam[]; threshold:
                 {t.requested ? (
                   <span className="text-sm font-semibold text-ink-soft">Заявка отправлена</span>
                 ) : (
-                  <button type="button" className="btn-line h-11 px-4" disabled={pending || t.members >= 5} onClick={() => act(() => joinTeamAction(t.id))}>
-                    {t.members >= 5 ? "Мест нет" : "Подать заявку"}
+                  <button type="button" className="btn-line h-11 px-4" disabled={pending || t.members >= 5 || t.locked} onClick={() => act(() => joinTeamAction(t.id))}>
+                    {t.members >= 5 ? "Мест нет" : t.locked ? "Состав закрыт" : "Подать заявку"}
                   </button>
                 )}
               </li>

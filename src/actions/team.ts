@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertUser, AuthError } from "@/server/dal/session";
 import { addComment, chatMessages, createTask, moveTask, postMessage, taskDetails, TASK_STATUSES, updateTask } from "@/server/services/board";
+import { removeFile } from "@/server/services/files";
+import { submitReview } from "@/server/services/peer";
 import { addPoints } from "@/server/services/teacher";
 import { createTeam, decideRequest, leaveTeam, requestToJoin, TeamError, type Actor } from "@/server/services/teams";
 import type { Role } from "@/server/auth";
@@ -41,6 +43,9 @@ export const commentAction = async (taskId: string, body: string) => run(["stude
 export const chatAction = async (teamId: string, afterIso?: string) =>
   run(["student", "teacher", "admin"], (a) => chatMessages(a, id.parse(teamId), afterIso ? new Date(afterIso) : undefined));
 export const postMessageAction = async (teamId: string, body: string) => run(["student"], (a) => postMessage(a, id.parse(teamId), z.string().parse(body)).then(() => null));
+
+export const removeFileAction = async (fileId: string) => run(["student"], (a) => removeFile(a, id.parse(fileId)).then(() => null), "/team");
+export const submitReviewAction = async (reviewId: string, input: unknown) => run(["student"], (a) => submitReview(a, z.uuid().parse(reviewId), input), "/reviews");
 
 export const addPointsAction = async (studentId: string, points: number, reason: string) =>
   run(["teacher", "admin"], (a) => addPoints(a, id.parse(studentId), z.number().int().parse(points), z.string().parse(reason)).then((r) => ({ rating: r.rating })), "/teacher");

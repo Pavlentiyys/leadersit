@@ -1,22 +1,22 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { z } from "zod";
+import { LockControl } from "@/components/teacher/lock-control";
+import { TeacherShell } from "@/components/teacher/shell";
+import { Kanban } from "@/components/team/kanban";
 import { TeamChat } from "@/components/team/team-chat";
 import type { Role } from "@/server/auth";
 import { requireUser } from "@/server/dal/session";
-import { listBoard, STATUS_LABEL, TASK_STATUSES } from "@/server/services/board";
+import { listBoard } from "@/server/services/board";
 import { assertTeamAccess, TeamError, teamMembersView } from "@/server/services/teams";
+
+export const metadata: Metadata = { title: "Команда" };
 
 export default function TeacherTeamPage({ params }: PageProps<"/teacher/teams/[teamId]">) {
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-5 py-8 sm:px-8 lg:px-12">
-      <Link href="/teacher" className="text-sm font-semibold text-ink-pool underline">
-        ← Кабинет
-      </Link>
-      <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
-        <TeamView params={params} />
-      </Suspense>
-    </main>
+    <TeacherShell>
+      <TeamView params={params} />
+    </TeacherShell>
   );
 }
 
@@ -24,6 +24,7 @@ async function TeamView({ params }: { params: PageProps<"/teacher/teams/[teamId]
   const { teamId } = await params;
   const u = await requireUser(["teacher", "admin"]);
   const actor = { id: u.id, role: u.role as Role };
+  if (!z.uuid().safeParse(teamId).success) notFound();
   const team = await assertTeamAccess(actor, teamId).catch((e) => {
     if (e instanceof TeamError) notFound();
     throw e;
@@ -33,34 +34,25 @@ async function TeamView({ params }: { params: PageProps<"/teacher/teams/[teamId]
     <div className="mt-6">
       <h1 className="font-display text-4xl font-bold text-ink-pool">{team.name}</h1>
       <p className="mt-2 text-ink">{members.map((m) => `${m.name} (${m.nickname}${m.isLeader ? ", лидер" : ""}, рейтинг ${m.rating})`).join(" · ")}</p>
-      <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section>
-          <h2 className="font-display text-2xl font-bold text-ink-pool">Доска</h2>
-          <div className="mt-3 grid auto-cols-[minmax(12rem,1fr)] grid-flow-col gap-3 overflow-x-auto">
-            {TASK_STATUSES.map((s) => (
-              <div key={s} className="rounded-[var(--radius-sheet)] bg-paper-deep/70 p-3">
-                <h3 className="font-display text-lg font-bold text-ink">{STATUS_LABEL[s]}</h3>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {board
-                    .filter((t) => t.status === s)
-                    .map((t) => (
-                      <li key={t.id} className="rounded-2xl bg-paper p-3 text-sm shadow-sheet">
-                        <span className="text-ink-soft tnum">#{t.number}</span> <b className="text-ink">{t.title}</b>
-                        <span className="block text-ink-soft">{t.assignee ?? "без ответственного"}</span>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h2 className="font-display text-2xl font-bold text-ink-pool">Чат команды</h2>
-          <div className="mt-3">
-            <TeamChat teamId={teamId} me={u.id} readOnly />
-          </div>
-        </section>
-      </div>
+      <section className="mt-6 max-w-3xl" aria-label="Блокировка редактирования">
+        <LockControl kind="team" id={teamId} locked={!!team.lockedAt} reason={team.lockReason} />
+      </section>
+      <section className="mt-8">
+        <h2 className="font-display text-2xl font-bold text-ink-pool">Доска</h2>
+        <p className="mt-1 text-sm text-ink-soft">Откройте карточку, чтобы увидеть описание, файлы, комментарии и историю или заблокировать одну задачу.</p>
+        <Kanban
+          teacher
+          teamId={teamId}
+          members={members.map((m) => ({ id: m.userId, nickname: m.nickname }))}
+          tasks={board.map((t) => ({ ...t, deadline: t.deadline?.toISOString() ?? null, lockedAt: t.lockedAt?.toISOString() ?? null }))}
+        />
+      </section>
+      <section className="mt-8">
+        <h2 className="font-display text-2xl font-bold text-ink-pool">Чат команды</h2>
+        <div className="mt-3">
+          <TeamChat teamId={teamId} me={u.id} readOnly />
+        </div>
+      </section>
     </div>
   );
 }

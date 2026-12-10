@@ -111,7 +111,7 @@ describe("awarding achievements (real Postgres)", () => {
     expect((await owned(u)).map((s) => s.code)).toEqual(["crown", "medal"]);
 
     const gallery = await achievementGallery(u);
-    expect(gallery.map((g) => g.code)).toEqual(["first-scene", "pack-leader", "flawless", "team-cat", "level-3", "level-5"]);
+    expect(gallery.map((g) => g.code)).toEqual(["first-scene", "pack-leader", "flawless", "team-cat", "fair-review", "backbone", "level-3", "level-5"]);
     expect(gallery.find((g) => g.code === "flawless")?.earned).toMatchObject({ source: expect.stringMatching(/^модуль «Стили лидерства/) });
     expect(gallery.find((g) => g.code === "team-cat")).toMatchObject({ earned: null, reward: { code: "shades" } });
     void attemptId;

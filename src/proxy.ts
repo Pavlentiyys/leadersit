@@ -20,6 +20,7 @@ export const config = {
     "/achievements/:path*",
     "/leaderboard/:path*",
     "/team/:path*",
+    "/reviews/:path*",
     "/onboarding/:path*",
     "/teacher/:path*",
     "/admin/:path*",

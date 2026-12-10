@@ -28,6 +28,8 @@ export type ProfileAudience = "self" | "classmate" | "teacher";
 
 export type ProfileView = {
   audience: ProfileAudience;
+  /** teacher only */
+  userId: string | null;
   nickname: string;
   /** self and teacher only */
   name: { firstName: string; lastName: string } | null;
@@ -101,6 +103,7 @@ async function buildView(t: Target, audience: ProfileAudience): Promise<ProfileV
   const parsedCat = cat ? catSpec.safeParse(cat.spec) : null;
   return {
     audience,
+    userId: audience === "teacher" ? t.id : null,
     nickname: t.nickname ?? "без ника",
     name: showPrivate ? nameOf(t) : null,
     group: t.group,

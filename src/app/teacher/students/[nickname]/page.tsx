@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
+import { PeerResults } from "@/components/student/peer-results";
 import { ProfileCard } from "@/components/student/profile-card";
 import type { Role } from "@/server/auth";
 import { requireUser } from "@/server/dal/session";
+import { peerResultsFor } from "@/server/services/peer";
 import { profileByNickname } from "@/server/services/profile";
 import { nicknameParam } from "@/lib/nickname-param";
 
@@ -40,9 +42,16 @@ async function Student({ params }: { params: PageProps<"/teacher/students/[nickn
   if (!nickname) notFound();
   const view = await profileByNickname({ id: user.id, role: user.role as Role }, nickname);
   if (!view) notFound();
+  const reviews = view.userId ? await peerResultsFor(view.userId, true) : [];
   return (
-    <div className="mt-6">
+    <div className="mt-6 flex flex-col gap-8">
       <ProfileCard view={view} headingLevel={1} />
+      <section aria-labelledby="peer-title">
+        <h2 id="peer-title" className="font-display text-2xl font-bold text-ink-pool">
+          Peer-review
+        </h2>
+        <PeerResults results={reviews} empty="Завершённых раундов с отзывами пока нет." />
+      </section>
     </div>
   );
 }

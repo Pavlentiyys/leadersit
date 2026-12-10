@@ -46,12 +46,22 @@ const ACTION_LABEL: Record<string, string> = {
   "task.created": "создал(а) задачу",
   "task.moved": "перенёс(ла) задачу",
   "task.edited": "изменил(а) задачу",
+  "team.locked": "заблокировал(а) команду",
+  "team.unlocked": "разблокировал(а) команду",
+  "task.locked": "заблокировал(а) задачу",
+  "task.unlocked": "разблокировал(а) задачу",
+  "file.attached": "прикрепил(а) файл",
+  "file.detached": "удалил(а) файл",
+  "peer.opened": "начал(а) peer-review",
+  "peer.reviewed": "сдал(а) отзыв peer-review",
+  "peer.closed": "завершил(а) peer-review",
   "score.added": "начислил(а) баллы",
   "profile.updated": "обновил(а) профиль",
   "invite.created": "создал(а) код приглашения",
   "invite.revoked": "отозвал(а) код приглашения",
   "schedule.set": "изменил(а) расписание модуля",
   "gradebook.exported": "выгрузил(а) ведомость",
+  "report.exported": "выгрузил(а) отчёт",
   "admin.group.created": "создал(а) группу",
   "admin.group.renamed": "переименовал(а) группу",
   "admin.teacher.assigned": "закрепил(а) преподавателя за группой",
@@ -83,9 +93,17 @@ async function Groups() {
             <section key={g.id}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-3xl font-bold text-ink-pool">{g.name}</h2>
-                <a href={`/teacher/groups/${g.id}/gradebook`} className="btn-line h-11 px-5" download>
-                  Скачать ведомость (CSV)
-                </a>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/teacher/groups/${g.id}`} className="btn-ink btn-sm">
+                    Аналитика и отчёты
+                  </Link>
+                  <Link href={`/teacher/groups/${g.id}/reviews`} className="btn-line btn-sm">
+                    Peer-review
+                  </Link>
+                  <a href={`/teacher/groups/${g.id}/gradebook`} className="btn-line btn-sm" download>
+                    Скачать ведомость (CSV)
+                  </a>
+                </div>
               </div>
               <div className="mt-5 grid gap-8 xl:grid-cols-2">
                 <InvitesPanel
@@ -162,6 +180,9 @@ async function Groups() {
             <li key={a.id} className="text-ink">
               <span className="text-ink-soft tnum">{tf.format(a.at)}</span> · <b>{a.actorName ?? "система"}</b> {ACTION_LABEL[a.action] ?? a.action}
               {a.meta && "number" in a.meta ? ` #${String(a.meta.number)}` : ""}
+              {a.meta && "file" in a.meta ? ` «${String(a.meta.file)}»` : ""}
+              {a.entity === "team" && a.meta && "team" in a.meta ? ` «${String(a.meta.team)}»` : ""}
+              {a.entity === "peer_round" && a.meta && "title" in a.meta ? ` «${String(a.meta.title)}»` : ""}
               {a.meta && "points" in a.meta ? ` ${Number(a.meta.points) > 0 ? "+" : ""}${String(a.meta.points)} («${String(a.meta.reason)}»)` : ""}
             </li>
           ))}

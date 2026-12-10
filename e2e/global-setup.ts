@@ -44,6 +44,7 @@ export default async function globalSetup() {
       await sql`update "user" set first_name = ${first}, last_name = ${last}, name = ${`${first} ${last}`} where email = ${email}`;
     // demo teams (tasks, events, chat cascade); the audit log is append-only and stays
     await sql`delete from teams where group_id in (select id from groups where name = 'Демо-группа')`;
+    await sql`delete from peer_rounds where group_id in (select id from groups where name = 'Демо-группа')`;
     // admin e2e leftovers: teachers and groups it created; the demo threshold back to its default
     await sql`delete from verification where value in (select id from "user" where email like 'e2e-teacher-%@test.local')`;
     await sql`delete from "user" where email like 'e2e-teacher-%@test.local'`;

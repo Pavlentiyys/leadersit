@@ -1,5 +1,6 @@
 // ТЗ team stage: teams, membership & requests, Kanban tasks with event history, comments, chat, audit log.
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { groups } from "./people";
 
@@ -18,6 +19,10 @@ export const teams = pgTable("teams", {
   status: teamStatus("status").notNull().default("forming"),
   leaderId: text("leader_id").references(() => user.id, { onDelete: "set null" }),
   taskSeq: integer("task_seq").notNull().default(0),
+  /** FR-14: set = the teacher froze the team's board and membership (the chat stays open) */
+  lockedAt: ts("locked_at"),
+  lockedBy: text("locked_by").references(() => user.id, { onDelete: "set null" }),
+  lockReason: text("lock_reason"),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
@@ -71,6 +76,10 @@ export const tasks = pgTable(
     assigneeId: text("assignee_id").references(() => user.id, { onDelete: "set null" }),
     deadline: ts("deadline"),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    /** FR-14: a single task frozen by the teacher */
+    lockedAt: ts("locked_at"),
+    lockedBy: text("locked_by").references(() => user.id, { onDelete: "set null" }),
+    lockReason: text("lock_reason"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -86,7 +95,7 @@ export const taskEvents = pgTable(
       .notNull()
       .references(() => tasks.id, { onDelete: "cascade" }),
     actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
-    action: text("action").notNull(), // created | moved | edited | assigned | commented
+    action: text("action").notNull(), // created | moved | edited | assigned | commented | attached | detached | locked | unlocked
     fromStatus: taskStatus("from_status"),
     toStatus: taskStatus("to_status"),
     meta: jsonb("meta").$type<Record<string, unknown>>(),
@@ -121,6 +130,103 @@ export const messages = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("messages_team_time").on(t.teamId, t.createdAt)],
+);
+
+/* ───────── attachments (FR-09) ───────── */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** A file on exactly one task or one chat message. The bytes live apart, in `attachment_blobs`. */
+export const attachments = pgTable(
+  "attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
+    uploaderId: text("uploader_id").references(() => user.id, { onDelete: "set null" }),
+    fileName: text("file_name").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("attachments_one_owner", sql`(${t.taskId} IS NULL) <> (${t.messageId} IS NULL)`),
+    check("attachments_size", sql`${t.size} > 0`),
+    index("attachments_team").on(t.teamId),
+    index("attachments_task").on(t.taskId),
+    index("attachments_message").on(t.messageId),
+  ],
+);
+
+/** File contents (src/server/storage.ts is the only reader and writer). */
+export const attachmentBlobs = pgTable("attachment_blobs", {
+  attachmentId: uuid("attachment_id")
+    .primaryKey()
+    .references(() => attachments.id, { onDelete: "cascade" }),
+  data: bytea("data").notNull(),
+});
+
+/* ───────── peer-review (FR-12) ───────── */
+
+export const peerScope = pgEnum("peer_scope", ["team", "group"]);
+
+/** A round with the rules the teacher set for it. At most one open round per group. */
+export const peerRounds = pgTable(
+  "peer_rounds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** team = everyone reviews their teammates; group = everyone gets `perStudent` classmates */
+    scope: peerScope("scope").notNull(),
+    perStudent: smallint("per_student").notNull().default(2),
+    /** students see reviews without the author's name (the teacher always sees it) */
+    anonymous: boolean("anonymous").notNull().default(true),
+    /** rating points for whoever submitted all their reviews; 0 = reviews don't touch the rating */
+    bonusPoints: smallint("bonus_points").notNull().default(0),
+    deadlineAt: ts("deadline_at"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** set = closed: no more edits, recipients see their reviews */
+    closedAt: ts("closed_at"),
+  },
+  (t) => [
+    check("peer_bonus_range", sql`${t.bonusPoints} BETWEEN 0 AND 10`),
+    check("peer_per_student_range", sql`${t.perStudent} BETWEEN 1 AND 5`),
+    uniqueIndex("peer_rounds_one_open").on(t.groupId).where(sql`${t.closedAt} IS NULL`),
+  ],
+);
+
+/** One assigned review: created empty when the round opens, filled in by its author. */
+export const peerReviews = pgTable(
+  "peer_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roundId: uuid("round_id")
+      .notNull()
+      .references(() => peerRounds.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    targetId: text("target_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scores: jsonb("scores").$type<Record<string, number>>(),
+    comment: text("comment"),
+    submittedAt: ts("submitted_at"),
+  },
+  (t) => [
+    check("peer_not_self", sql`${t.authorId} <> ${t.targetId}`),
+    check("peer_complete", sql`(${t.submittedAt} IS NULL) = (${t.scores} IS NULL)`),
+    uniqueIndex("peer_reviews_pair").on(t.roundId, t.authorId, t.targetId),
+    index("peer_reviews_author").on(t.authorId),
+    index("peer_reviews_target").on(t.targetId),
+  ],
 );
 
 /** Platform-wide action journal (FR-08). Append-only by trigger. */

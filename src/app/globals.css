@@ -228,6 +228,28 @@ a {
   }
 }
 
+/* Small controls for dense places: task cards, filters, teacher panels. */
+.btn-sm {
+  height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+}
+.btn-sm.btn-line {
+  border-width: 1.5px;
+}
+.field-sm {
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+/* Multi-line field. */
+.field-area {
+  height: 7rem;
+  padding-block: 0.75rem;
+  line-height: 1.5;
+}
+
 /* Press feedback: a pill or chip sinks a little under the finger (transform only — no layout shift). */
 .btn-line,
 .press,
