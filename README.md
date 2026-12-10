@@ -2,7 +2,7 @@
 
 Учебная платформа курса «Лидерство в IT»: студенты проходят модули (теория → сценарий с командой котов → квиз), собирают воксельного кота, получают XP, монеты и достижения, а затем работают в командах по ТЗ — Kanban, чат, баллы преподавателя, журнал действий.
 
-Требования — `tz.pdf` (FR-xx, TC-xx). Решения — [`docs/adr/0001-product-decisions.md`](docs/adr/0001-product-decisions.md). Бэклог и итерации — [`docs/backlog.md`](docs/backlog.md), [`docs/iterations.md`](docs/iterations.md). Архитектура и данные — [`docs/architecture.md`](docs/architecture.md). Протокол тестирования — [`docs/test-protocol.md`](docs/test-protocol.md). Дизайн-система — [`DESIGN.md`](DESIGN.md), продукт — [`PRODUCT.md`](PRODUCT.md).
+Требования — техническое задание курса (FR-xx, TC-xx; файл `tz.pdf` в репозиторий не входит). Решения — [`docs/adr/0001-product-decisions.md`](docs/adr/0001-product-decisions.md). Бэклог и итерации — [`docs/backlog.md`](docs/backlog.md), [`docs/iterations.md`](docs/iterations.md). Архитектура и данные — [`docs/architecture.md`](docs/architecture.md). Протокол тестирования — [`docs/test-protocol.md`](docs/test-protocol.md). Дизайн-система — [`DESIGN.md`](DESIGN.md), продукт — [`PRODUCT.md`](PRODUCT.md).
 
 ## Что нужно
 
@@ -60,7 +60,11 @@ yarn dev
 4. **Чат** — вкладка «Чат»; преподаватель видит переписку любой команды своей группы (TC-07).
 5. **Баллы** — преподаватель в кабинете начисляет баллы с причиной, рейтинг пересчитан (TC-09).
 6. **Журнал действий** — внизу кабинета преподавателя (команды, задачи, баллы, правки профиля).
-7. **Запрет доступа к чужой команде** — студент не открывает чужую команду и её чат: по адресу её страницы его возвращает на карту (TC-06; `e2e/team.spec.ts` и интеграционный тест).
+7. **Блокировка** — преподаватель открывает команду → «Заблокировать доску и состав»; студент пробует перенести задачу и видит отказ с причиной (TC-08).
+8. **Файлы** — прикрепить файл к задаче или сообщению; скачать его может только команда и преподаватель.
+9. **Peer-review** — кабинет преподавателя → «Peer-review» → начать раунд; студенты пишут отзывы на `/reviews`; после завершения каждый видит отзывы о себе.
+10. **Аналитика и отчёты** — кабинет преподавателя → «Аналитика и отчёты»: период, команда, Excel и PDF.
+11. **Запрет доступа к чужой команде** — студент не открывает чужую команду и её чат: по адресу её страницы его возвращает на карту (TC-06; `e2e/team.spec.ts` и интеграционный тест).
 
 ## Команды
 
@@ -76,16 +80,17 @@ yarn dev
 | `yarn db:generate` | новая миграция из схемы Drizzle |
 | `yarn db:migrate` | применить миграции |
 | `yarn db:seed` | демо-данные и тестовые аккаунты |
+| `yarn db:seed:demo` | группа «ИТ-27» с командами, задачами, чатами и отзывами — чтобы было что показать |
 | `yarn db:studio` | Drizzle Studio |
 
 Перед `yarn test:int` и e2e нужны `docker compose --profile dev up -d postgres mailpit` и `yarn db:migrate && yarn db:seed`. E2E сами готовят демо-аккаунты (`e2e/global-setup.ts`): сбрасывают попытки, покупки, команды и профили студентов; `auth.spec.ts` регистрирует временного студента (письма читает из Mailpit) и удаляет его после себя.
 
 ## Основные зависимости
 
-Next.js 16.5 (App Router, `cacheComponents`, Turbopack), React 19.3, TypeScript 5, Tailwind CSS 4.3; Better Auth 1.7 (email + пароль, подтверждение почты, сброс пароля); Drizzle ORM 0.45 + postgres.js, PostgreSQL 17; zod 4; three.js 0.187 + React Three Fiber 9 + drei (3D-карта и воксельные коты); GSAP 3.15 (анимации); Nodemailer (SMTP); Phosphor Icons. Тесты — Vitest 5 и Playwright 1.65. Полный список — `package.json`.
+Next.js 16.5 (App Router, `cacheComponents`, Turbopack), React 19.3, TypeScript 5, Tailwind CSS 4.3; Better Auth 1.7 (email + пароль, подтверждение почты, сброс пароля); Drizzle ORM 0.45 + postgres.js, PostgreSQL 17; zod 4; three.js 0.187 + React Three Fiber 9 + drei (3D-карта и воксельные коты); GSAP 3.15 (анимации); Nodemailer (SMTP); PDFKit и write-excel-file (отчёты); Phosphor Icons. Шрифт отчётов — Onest (SIL OFL, `src/assets/fonts/OFL.txt`). Тесты — Vitest 5 и Playwright 1.65. Полный список — `package.json`.
 
 ## Известные ограничения
 
-- Профиль `prod` в `docker-compose.yml` ссылается на `Dockerfile`, которого ещё нет: деплой (этап 11 плана) не сделан.
-- P1 из ТЗ (вложения, аналитика, экспорт PDF/Excel, peer-review, блокировка редактирования — TC-08) и визуальные редакторы контента запланированы на v1.1; в курсе опубликованы модули M1–M2.
+- Профиль `prod` в `docker-compose.yml` ссылается на `Dockerfile`, которого ещё нет. Демо-стенд разворачивается на Vercel и Neon — см. [`docs/architecture.md`](docs/architecture.md#развёртывание).
+- Не сделаны: спринты Scrum (P2 из ТЗ), визуальные редакторы контента, модули M3–M8 — в курсе опубликованы M1–M2.
 - Подробнее — в [`docs/test-protocol.md`](docs/test-protocol.md#известные-ограничения).
