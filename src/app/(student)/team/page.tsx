@@ -8,6 +8,7 @@ import { plural } from "@/lib/plural";
 import { requireUser } from "@/server/dal/session";
 import { listBoard } from "@/server/services/board";
 import { reviewsOwed } from "@/server/services/peer";
+import { listSprints, sprintsForClient } from "@/server/services/sprints";
 import { myTeam, openTeamsForStudent, pendingRequests, teamCheck, teamMembersView, teamThreshold } from "@/server/services/teams";
 
 export const metadata: Metadata = { title: "Команда" };
@@ -52,7 +53,7 @@ async function Team() {
       </Reveal>
     );
   }
-  const [members, board, requests, check] = await Promise.all([teamMembersView(team.id, false), listBoard(actor, team.id), pendingRequests(team.id), teamCheck(team.id)]);
+  const [members, board, sprints, requests, check] = await Promise.all([teamMembersView(team.id, false), listBoard(actor, team.id), listSprints(actor, team.id), pendingRequests(team.id), teamCheck(team.id)]);
   return (
     <Reveal>
       <TeamSpace
@@ -60,6 +61,7 @@ async function Team() {
       team={{ id: team.id, name: team.name, status: team.status, leaderId: team.leaderId, locked: !!team.lockedAt, lockReason: team.lockReason }}
       members={members}
       board={board.map((t) => ({ ...t, deadline: t.deadline?.toISOString() ?? null, lockedAt: t.lockedAt?.toISOString() ?? null, updatedAt: t.updatedAt.toISOString() }))}
+      sprints={sprintsForClient(sprints)}
       requests={requests.map((r) => ({ id: r.id, nickname: r.nickname ?? "—" }))}
       check={check}
       />

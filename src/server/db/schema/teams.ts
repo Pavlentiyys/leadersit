@@ -61,6 +61,51 @@ export const teamJoinRequests = pgTable(
   (t) => [index("join_requests_team").on(t.teamId)],
 );
 
+/* ───────── sprints and Scrum ceremonies (FR-13) ───────── */
+
+export const sprintStatus = pgEnum("sprint_status", ["planning", "active", "closed"]);
+
+/**
+ * A team's sprint: planning → active → closed. The ceremonies' results live on the row —
+ * planning notes, the review, the retrospective — and a closed sprint is never edited again.
+ * At most one sprint per team is not closed.
+ */
+export const sprints = pgTable(
+  "sprints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    /** within the team: Спринт 1, 2… */
+    number: integer("number").notNull(),
+    name: text("name").notNull(),
+    goal: text("goal").notNull().default(""),
+    startsAt: ts("starts_at").notNull(),
+    endsAt: ts("ends_at").notNull(),
+    status: sprintStatus("status").notNull().default("planning"),
+    scrumMasterId: text("scrum_master_id").references(() => user.id, { onDelete: "set null" }),
+    planningNotes: text("planning_notes").notNull().default(""),
+    reviewNotes: text("review_notes").notNull().default(""),
+    retroWell: text("retro_well").notNull().default(""),
+    retroImprove: text("retro_improve").notNull().default(""),
+    retroActions: text("retro_actions").notNull().default(""),
+    /** at close: how many tasks were in the sprint and how many of them were done */
+    committed: integer("committed"),
+    completed: integer("completed"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    startedAt: ts("started_at"),
+    closedAt: ts("closed_at"),
+  },
+  (t) => [
+    check("sprints_dates", sql`${t.endsAt} >= ${t.startsAt}`),
+    check("sprints_closed", sql`(${t.status} = 'closed') = (${t.closedAt} IS NOT NULL)`),
+    uniqueIndex("sprints_team_number").on(t.teamId, t.number),
+    uniqueIndex("sprints_one_open").on(t.teamId).where(sql`${t.status} <> 'closed'`),
+  ],
+);
+
 export const tasks = pgTable(
   "tasks",
   {
@@ -70,6 +115,8 @@ export const tasks = pgTable(
       .references(() => teams.id, { onDelete: "cascade" }),
     /** human id within the team: #1, #2… */
     number: integer("number").notNull(),
+    /** FR-13: the sprint the task was planned into; unfinished tasks leave it when the sprint closes */
+    sprintId: uuid("sprint_id").references(() => sprints.id, { onDelete: "set null" }),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     status: taskStatus("status").notNull().default("backlog"),
@@ -83,7 +130,7 @@ export const tasks = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("tasks_team_number").on(t.teamId, t.number), index("tasks_team_status").on(t.teamId, t.status)],
+  (t) => [uniqueIndex("tasks_team_number").on(t.teamId, t.number), index("tasks_team_status").on(t.teamId, t.status), index("tasks_sprint").on(t.sprintId)],
 );
 
 /** Every change to a task is its own event (ТЗ 5.1, FR-08). Append-only by trigger. */

@@ -30,6 +30,7 @@ import {
   peerRounds,
   profileStats,
   scoreEvents,
+  sprints,
   studentProfiles,
   taskComments,
   taskEvents,
@@ -187,6 +188,64 @@ async function main() {
       { title: "Страница проекта", who: "polina", by: "marina", at: 10, due: -2, moves: [["todo", 9], ["in_progress", 6]] },
       { title: "Отчёт по спринту", who: "marina", by: "marina", at: 4, due: 3, moves: [["todo", 3]] },
     ]);
+
+    /* ── sprints (FR-13): «Вожаки» closed one with a review and a retro and run the second; «Мурчащий код» hasn't planned yet ── */
+    const sprint1 = ["Договориться о правилах команды", "Интервью с тремя тимлидами", "Карта заинтересованных сторон", "Прототип анкеты для обратной связи"];
+    const sprint2 = ["Прототип анкеты для обратной связи", "Провести пробную ретроспективу", "Разобрать результаты анкеты", "Собрать слайды для защиты", "Проверить выводы на второй группе"];
+    const [s1] = await tx
+      .insert(sprints)
+      .values({
+        teamId: pack,
+        number: 1,
+        name: "Спринт 1. Исследование",
+        goal: "Понять, что мешает начинающим тимлидам, на трёх живых интервью",
+        startsAt: due(-24),
+        endsAt: due(-11),
+        status: "closed",
+        scrumMasterId: id.aliya,
+        planningNotes: "Взяли четыре задачи. Правила команды — первым делом, без них не начинаем. Интервью ведёт Дана, Тимур готовит прототип анкеты параллельно. Риск: тимлиды могут не найти время.",
+        reviewNotes: "Показали преподавателю карту заинтересованных сторон и выжимку из трёх интервью — принято. Прототип анкеты не успели: ждали выводов из интервью.",
+        retroWell: "Интервью по шаблону — быстро и сравнимо.\nПравила команды сняли половину споров.",
+        retroImprove: "Анкету начали слишком поздно.\nКарта сторон задержалась на день.",
+        retroActions: "Зависимые задачи — в начале спринта (Алия).\nЕжедневный статус в чате до 20:00 (все).",
+        committed: 4,
+        completed: 3,
+        createdBy: id.aliya,
+        createdAt: ago(24, "10:30"),
+        startedAt: ago(24, "10:45"),
+        closedAt: ago(11, "18:00"),
+      })
+      .returning();
+    const [s2] = await tx
+      .insert(sprints)
+      .values({
+        teamId: pack,
+        number: 2,
+        name: "Спринт 2. К защите",
+        goal: "Проверить выводы на данных анкеты и собрать выступление",
+        startsAt: due(-10),
+        endsAt: due(3),
+        status: "active",
+        scrumMasterId: id.ruslan,
+        planningNotes: "Перенесли прототип анкеты из первого спринта. Scrum Master в этот раз — Руслан. Репетицию оставили на следующий спринт.",
+        reviewNotes: "Черновик: анкета собрана, результаты на ревью.",
+        createdBy: id.aliya,
+        createdAt: ago(10, "10:30"),
+        startedAt: ago(10, "11:00"),
+      })
+      .returning();
+    const planned = async (title: string, sprint: typeof s1, day: number) => {
+      await tx.insert(taskEvents).values({ taskId: a[title], actorId: id.aliya, action: "planned", meta: { sprint: sprint.number }, createdAt: ago(day, "10:40") });
+      await tx.update(tasks).set({ sprintId: sprint.id }).where(eq(tasks.id, a[title]));
+    };
+    for (const t of sprint1) await planned(t, s1, 24);
+    await tx.insert(taskEvents).values({ taskId: a["Прототип анкеты для обратной связи"], actorId: id.aliya, action: "unplanned", meta: { sprint: 1, carried: true }, createdAt: ago(11, "18:00") });
+    for (const t of sprint2) await planned(t, s2, 10);
+    await log(id.aliya, "sprint.created", "sprint", s1.id, ago(24, "10:30"), { number: 1, name: s1.name, tasks: sprint1.length });
+    await log(id.aliya, "sprint.started", "sprint", s1.id, ago(24, "10:45"), { number: 1 });
+    await log(id.aliya, "sprint.closed", "sprint", s1.id, ago(11, "18:00"), { number: 1, committed: 4, completed: 3 });
+    await log(id.aliya, "sprint.created", "sprint", s2.id, ago(10, "10:30"), { number: 2, name: s2.name, tasks: sprint2.length });
+    await log(id.ruslan, "sprint.started", "sprint", s2.id, ago(10, "11:00"), { number: 2 });
 
     /* ── a file, and a task the teacher has frozen ── */
     const rules = Buffer.from("# Правила команды «Вожаки»\n\n1. Встреча по понедельникам и четвергам, 18:00, полчаса.\n2. Не успеваешь — пиши в чат заранее, а не в день сдачи.\n3. Решаем обсуждением. Не договорились за 10 минут — решает ответственный за задачу.\n4. Спорим об идеях, а не о людях.\n");

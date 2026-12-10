@@ -44,7 +44,7 @@ export async function assertTeamUnlocked(tx: Tx, teamId: string): Promise<TeamRo
 }
 
 /** Every change to the board: membership, then — in the write's own transaction — the team's and the task's locks. */
-async function writeBoard<T>(actor: Actor, teamId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function writeBoard<T>(actor: Actor, teamId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   await assertMember(actor, teamId);
   return db.transaction(async (tx) => {
     await assertTeamUnlocked(tx, teamId);
@@ -76,6 +76,7 @@ export async function listBoard(actor: Actor, teamId: string) {
       assigneeId: tasks.assigneeId,
       assignee: user.nickname,
       lockedAt: tasks.lockedAt,
+      sprintId: tasks.sprintId,
       files: sql<number>`(select count(*)::int from ${attachments} where ${attachments.taskId} = ${tasks.id})`,
       updatedAt: tasks.updatedAt,
     })

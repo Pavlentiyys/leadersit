@@ -6,6 +6,7 @@ import type { TeamCheck } from "@/domain/progress";
 import { Reveal } from "@/components/motion";
 import { Kanban, type BoardTask } from "./kanban";
 import { LockNotice } from "./lock-notice";
+import { Sprints, type SprintView } from "./sprints";
 import { TeamChat } from "./team-chat";
 
 type Member = { userId: string; nickname: string; teamRole: string; rating: number; isLeader: boolean };
@@ -15,6 +16,7 @@ export function TeamSpace({
   team,
   members,
   board,
+  sprints,
   requests,
   check,
 }: {
@@ -22,10 +24,13 @@ export function TeamSpace({
   team: { id: string; name: string; status: string; leaderId: string | null; locked: boolean; lockReason: string | null };
   members: Member[];
   board: BoardTask[];
+  sprints: SprintView[];
   requests: { id: string; nickname: string }[];
   check: TeamCheck;
 }) {
-  const [tab, setTab] = useState<"board" | "chat" | "people">("board");
+  const [tab, setTab] = useState<"board" | "sprints" | "chat" | "people">("board");
+  const openSprint = sprints.find((s) => s.status !== "closed") ?? null;
+  const memberList = members.map((m) => ({ id: m.userId, nickname: m.nickname }));
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const isLeader = team.leaderId === me;
@@ -43,6 +48,7 @@ export function TeamSpace({
           {(
             [
               ["board", "Доска"],
+              ["sprints", "Спринты"],
               ["chat", "Чат"],
               ["people", `Состав${requests.length ? ` · ${requests.length}` : ""}`],
             ] as const
@@ -72,7 +78,8 @@ export function TeamSpace({
       ) : null}
 
       <Reveal key={tab} className="mt-6">
-        {tab === "board" ? <Kanban teamId={team.id} tasks={board} members={members.map((m) => ({ id: m.userId, nickname: m.nickname }))} me={me} locked={team.locked} /> : null}
+        {tab === "board" ? <Kanban teamId={team.id} tasks={board} members={memberList} me={me} locked={team.locked} sprint={openSprint} /> : null}
+        {tab === "sprints" ? <Sprints teamId={team.id} sprints={sprints} tasks={board} members={memberList} locked={team.locked} /> : null}
         {tab === "chat" ? <TeamChat teamId={team.id} me={me} /> : null}
         {tab === "people" ? (
           <div className="grid gap-8 lg:grid-cols-2">

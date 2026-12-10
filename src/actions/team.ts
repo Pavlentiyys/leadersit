@@ -5,6 +5,7 @@ import { assertUser, AuthError } from "@/server/dal/session";
 import { addComment, chatMessages, createTask, moveTask, postMessage, taskDetails, TASK_STATUSES, updateTask } from "@/server/services/board";
 import { removeFile } from "@/server/services/files";
 import { submitReview } from "@/server/services/peer";
+import { cancelSprint, closeSprint, createSprint, saveCeremonies, savePlanning, setSprintTask, startSprint } from "@/server/services/sprints";
 import { addPoints } from "@/server/services/teacher";
 import { createTeam, decideRequest, leaveTeam, requestToJoin, TeamError, type Actor } from "@/server/services/teams";
 import type { Role } from "@/server/auth";
@@ -39,6 +40,15 @@ export const moveTaskAction = async (taskId: string, to: string) =>
 export const updateTaskAction = async (taskId: string, input: unknown) => run(["student"], (a) => updateTask(a, id.parse(taskId), input).then(() => null), "/team");
 export const taskDetailsAction = async (taskId: string) => run(["student", "teacher", "admin"], (a) => taskDetails(a, id.parse(taskId)));
 export const commentAction = async (taskId: string, body: string) => run(["student"], (a) => addComment(a, id.parse(taskId), z.string().parse(body)));
+
+/* FR-13: sprints and ceremonies */
+export const createSprintAction = async (teamId: string, input: unknown, taskIds: unknown) => run(["student"], (a) => createSprint(a, id.parse(teamId), input, taskIds).then(() => null), "/team");
+export const savePlanningAction = async (sprintId: string, input: unknown) => run(["student"], (a) => savePlanning(a, id.parse(sprintId), input).then(() => null), "/team");
+export const sprintTaskAction = async (sprintId: string, taskId: string, on: boolean) => run(["student"], (a) => setSprintTask(a, id.parse(sprintId), id.parse(taskId), z.boolean().parse(on)), "/team");
+export const startSprintAction = async (sprintId: string) => run(["student"], (a) => startSprint(a, id.parse(sprintId)).then(() => null), "/team");
+export const saveCeremoniesAction = async (sprintId: string, input: unknown) => run(["student"], (a) => saveCeremonies(a, id.parse(sprintId), input).then(() => null), "/team");
+export const closeSprintAction = async (sprintId: string, input: unknown) => run(["student"], (a) => closeSprint(a, id.parse(sprintId), input).then(() => null), "/team");
+export const cancelSprintAction = async (sprintId: string) => run(["student"], (a) => cancelSprint(a, id.parse(sprintId)), "/team");
 
 export const chatAction = async (teamId: string, afterIso?: string) =>
   run(["student", "teacher", "admin"], (a) => chatMessages(a, id.parse(teamId), afterIso ? new Date(afterIso) : undefined));

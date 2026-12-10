@@ -6,7 +6,7 @@ import { LockControl } from "@/components/teacher/lock-control";
 import { FileChip, FilePicker, uploadFile } from "./files";
 import { LockNotice } from "./lock-notice";
 
-export type BoardTask = { id: string; number: number; title: string; description: string; status: string; deadline: string | null; assigneeId: string | null; assignee: string | null; lockedAt: string | null; files: number };
+export type BoardTask = { id: string; number: number; title: string; description: string; status: string; deadline: string | null; assigneeId: string | null; assignee: string | null; lockedAt: string | null; files: number; sprintId?: string | null };
 type Member = { id: string; nickname: string };
 
 const COLUMNS = [
@@ -24,10 +24,29 @@ const dtt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", h
  * The team's board. Students edit it unless the teacher locked the team (`locked`) or a task;
  * the teacher reads it and locks (`teacher`). The server enforces all of this — see board.ts.
  */
-export function Kanban({ teamId, tasks, members, me = null, locked = false, teacher = false }: { teamId: string; tasks: BoardTask[]; members: Member[]; me?: string | null; locked?: boolean; teacher?: boolean }) {
+export function Kanban({
+  teamId,
+  tasks: all,
+  members,
+  me = null,
+  locked = false,
+  teacher = false,
+  sprint = null,
+}: {
+  teamId: string;
+  tasks: BoardTask[];
+  members: Member[];
+  me?: string | null;
+  locked?: boolean;
+  teacher?: boolean;
+  /** FR-13: the team's open sprint — its tasks get a mark, and the board can show only them */
+  sprint?: { id: string; name: string } | null;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [onlySprint, setOnlySprint] = useState(false);
+  const tasks = sprint && onlySprint ? all.filter((t) => t.sprintId === sprint.id) : all;
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
       setError(null);
@@ -39,6 +58,12 @@ export function Kanban({ teamId, tasks, members, me = null, locked = false, teac
     <div>
       {locked || teacher ? null : <NewTask members={members} disabled={pending} onCreate={(input) => run(() => createTaskAction(teamId, input))} />}
       {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
+      {sprint ? (
+        <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+          <input type="checkbox" className="size-4 accent-[var(--ink-pool)]" checked={onlySprint} onChange={(e) => setOnlySprint(e.target.checked)} />
+          Только задачи спринта «{sprint.name}»
+        </label>
+      ) : null}
       <div className="mt-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
         {COLUMNS.map(([status, label]) => {
           const col = tasks.filter((t) => t.status === status);
@@ -52,6 +77,7 @@ export function Kanban({ teamId, tasks, members, me = null, locked = false, teac
                   <button type="button" className="text-left" onClick={() => setOpenId(t.id)}>
                     <span className="flex items-center gap-2 text-xs font-semibold text-ink-soft tnum">
                       #{t.number}
+                      {sprint && t.sprintId === sprint.id ? <span className="rounded-full bg-ink-pool/10 px-1.5 text-ink-pool">спринт</span> : null}
                       {t.lockedAt ? (
                         <span className="inline-flex items-center gap-1 text-ink-pool">
                           <LockSimple size={14} weight="fill" aria-hidden="true" /> заблокирована
@@ -150,6 +176,9 @@ function describe(ev: Details["events"][number]) {
   if (ev.action === "moved") return `перенёс(ла): ${LABEL[ev.from ?? ""]} → ${LABEL[ev.to ?? ""]}`;
   if (ev.action === "attached") return `прикрепил(а) файл${file}`;
   if (ev.action === "detached") return `удалил(а) файл${file}`;
+  const sprint = ev.meta && typeof ev.meta.sprint === "number" ? ev.meta.sprint : null;
+  if (ev.action === "planned") return `взял(а) в спринт ${sprint ?? ""}`.trim();
+  if (ev.action === "unplanned") return ev.meta?.carried ? `завершил(а) спринт ${sprint ?? ""}; задача не успела и вернулась в общий список` : `убрал(а) из спринта ${sprint ?? ""}`.trim();
   return EVENT[ev.action] ?? "изменил(а) задачу";
 }
 
