@@ -1,9 +1,11 @@
 "use client";
-import { Eye } from "@phosphor-icons/react";
+import { Eye, PaperPlaneRight } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { chatAction, postMessageAction } from "@/actions/team";
 import { play } from "@/lib/sound";
 import { FileChip, FilePicker, uploadFile, type TeamFile } from "./files";
+
+const MAX = 2000;
 
 type Msg = { id: string; body: string; at: Date | string; authorId: string | null; author: string | null; files: TeamFile[] };
 const tf = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
@@ -44,15 +46,15 @@ export function TeamChat({ teamId, me, readOnly = false }: { teamId: string; me:
         <Eye size={18} weight="bold" className="shrink-0" /> Переписку команды видит преподаватель курса.
       </p>
       <ol className="flex h-[50dvh] flex-col gap-3 overflow-y-auto px-5 py-4" aria-live="polite" aria-label="Сообщения команды">
-        {msgs.length === 0 ? <li className="text-ink-soft">Сообщений пока нет — начни обсуждение.</li> : null}
+        {msgs.length === 0 ? <li className="text-ink-soft">{readOnly ? "Сообщений пока нет." : "Сообщений пока нет. Начни обсуждение."}</li> : null}
         {msgs.map((m) => {
           const mine = m.authorId === me;
           return (
-            <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2 ${mine ? "self-end bg-ink-pool text-on-ink" : "self-start bg-paper-deep text-ink"}`}>
+            <li key={m.id} className={`max-w-[85%] min-w-0 rounded-2xl px-4 py-2 ${mine ? "self-end bg-ink-pool text-on-ink" : "self-start bg-paper-deep text-ink"}`}>
               <p className={`text-xs ${mine ? "text-on-ink/80" : "text-ink-soft"}`}>
                 {mine ? "ты" : m.author} · {tf.format(new Date(m.at))}
               </p>
-              {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
+              {m.body ? <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p> : null}
               {m.files.map((f) => (
                 <p key={f.id} className="mt-1">
                   <FileChip file={f} inverse={mine} />
@@ -98,11 +100,17 @@ export function TeamChat({ teamId, me, readOnly = false }: { teamId: string; me:
             <label htmlFor="chat-input" className="sr-only">
               Сообщение
             </label>
-            <input id="chat-input" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Сообщение команде" maxLength={2000} />
-            <button type="submit" className="btn-ink shrink-0" disabled={pending || (!text.trim() && !file)}>
-              Отправить
+            <input id="chat-input" className="field min-w-0 flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Сообщение команде" maxLength={MAX} />
+            <button type="submit" className="btn-ink shrink-0 max-sm:px-3.5" disabled={pending || (!text.trim() && !file)} aria-label="Отправить">
+              <PaperPlaneRight size={20} weight="bold" aria-hidden="true" className="sm:hidden" />
+              <span className="max-sm:hidden">Отправить</span>
             </button>
           </div>
+          {text.length > MAX - 200 ? (
+            <p className={`mt-1.5 text-right text-sm tnum ${text.length >= MAX ? "text-danger" : "text-ink-soft"}`}>
+              {text.length} из {MAX} символов
+            </p>
+          ) : null}
         </form>
       )}
       {error ? <p className="px-5 pb-3 text-danger" role="alert">{error}</p> : null}

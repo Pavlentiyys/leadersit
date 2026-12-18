@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { createTeamAction, joinTeamAction } from "@/actions/team";
+import { createTeamAction, joinTeamAction, withdrawRequestAction } from "@/actions/team";
 import { RingTeam } from "@/components/brand";
 
 type LobbyTeam = { id: string; name: string; members: number; status: string; requested: boolean; locked: boolean };
@@ -35,13 +35,16 @@ export function TeamLobby({ teams, threshold }: { teams: LobbyTeam[]; threshold:
           </label>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <span className="field-wrap flex-1">
-              <input id="team-name" className="field" placeholder="Например, Котострой" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+              <input id="team-name" className="field" placeholder="Например, Котострой" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-describedby="team-name-hint" />
               <span className="field-ring" aria-hidden="true" />
             </span>
             <button type="submit" className="btn-ink shrink-0" disabled={pending || name.trim().length < 2}>
               Создать и стать лидером
             </button>
           </div>
+          <p id="team-name-hint" className="text-sm text-ink-soft">
+            От 2 до 40 символов. Название увидит вся группа.
+          </p>
         </form>
         {error ? <p className="mt-3 text-danger" role="alert">{error}</p> : null}
       </section>
@@ -61,10 +64,15 @@ export function TeamLobby({ teams, threshold }: { teams: LobbyTeam[]; threshold:
                   </p>
                 </div>
                 {t.requested ? (
-                  <span className="text-sm font-semibold text-ink-soft">Заявка отправлена</span>
+                  <span className="flex flex-col items-end gap-1 text-right">
+                    <span className="text-sm font-semibold text-ink-soft">Заявка отправлена</span>
+                    <button type="button" className="text-sm font-semibold text-ink-pool underline" disabled={pending} onClick={() => act(() => withdrawRequestAction(t.id))}>
+                      Отозвать
+                    </button>
+                  </span>
                 ) : (
                   <button type="button" className="btn-line h-11 px-4" disabled={pending || t.members >= 5 || t.locked} onClick={() => act(() => joinTeamAction(t.id))}>
-                    {t.members >= 5 ? "Мест нет" : t.locked ? "Состав закрыт" : "Подать заявку"}
+                    {t.members >= 5 ? "Мест нет" : t.locked ? "Состав закрыт" : t.members === 0 ? "Стать лидером" : "Подать заявку"}
                   </button>
                 )}
               </li>

@@ -8,6 +8,7 @@ import { NavItems, StudentNav } from "@/components/student/student-nav";
 import { requireUser } from "@/server/dal/session";
 import { plural } from "@/lib/plural";
 import { getHud } from "@/server/services/profile";
+import { HudNumber } from "@/components/student/hud-live";
 
 export default function StudentLayout({ children }: LayoutProps<"/">) {
   return (
@@ -18,7 +19,7 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
             <Link href="/map" aria-label="Карта курса">
               <Wordmark />
             </Link>
-            <nav className="hidden items-center gap-0.5 md:flex" aria-label="Разделы">
+            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Разделы">
               <Suspense fallback={<NavItems variant="top" />}>
                 <StudentNav variant="top" />
               </Suspense>
@@ -29,10 +30,10 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </header>
-      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
-      {/* below md the sections live in a bottom tab bar, within thumb reach */}
+      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      {/* below lg the sections live in a bottom tab bar, within thumb reach */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink-pool/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[3px] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ink-pool/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[3px] lg:hidden"
         aria-label="Разделы"
       >
         <Suspense fallback={<NavItems variant="bottom" />}>
@@ -49,10 +50,12 @@ async function Hud() {
   const blocks = 8;
   const filled = Math.round((hud.into / Math.max(1, hud.span)) * blocks);
   return (
-    <div className="flex items-center gap-2 sm:gap-5">
+    <div className="flex items-center gap-2 sm:gap-5 lg:gap-3 xl:gap-5">
       <div className="flex items-center gap-2" aria-label={`Уровень ${hud.level}, ${hud.into} из ${hud.span} XP до следующего`}>
-        <span className="grid size-9 place-items-center rounded-full bg-ink-pool font-display text-lg font-bold text-on-ink tnum">{hud.level}</span>
-        <span className="hidden gap-0.5 sm:flex" aria-hidden="true">
+        <span className="grid size-9 place-items-center rounded-full bg-ink-pool font-display text-lg font-bold text-on-ink tnum">
+          <HudNumber kind="level" initial={hud.level} />
+        </span>
+        <span className="hidden gap-0.5 sm:flex lg:hidden xl:flex" aria-hidden="true">
           {Array.from({ length: blocks }, (_, i) => (
             <span key={i} className={`h-3 w-3 rounded-[3px] ${i < filled ? "bg-tide" : "bg-ink-pool/12"}`} />
           ))}
@@ -64,9 +67,11 @@ async function Hud() {
         aria-label={`${hud.coins} ${plural(hud.coins, "монета", "монеты", "монет")} — в магазин`}
       >
         <Coin className="size-6" />
-        <span data-testid="hud-coins">{hud.coins}</span>
+        <span data-testid="hud-coins">
+          <HudNumber kind="coins" initial={hud.coins} />
+        </span>
       </Link>
-      <Link href="/profile" className="hidden text-sm font-semibold text-ink-pool underline lg:inline" aria-label={`${user.nickname} — мой профиль`}>
+      <Link href="/profile" className="hidden text-sm font-semibold text-ink-pool underline xl:inline" aria-label={`${user.nickname} — мой профиль`}>
         {user.nickname}
       </Link>
       <SoundToggle />

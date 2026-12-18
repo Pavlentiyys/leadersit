@@ -12,7 +12,12 @@ import { NICKNAME_RE } from "@/lib/nickname-param";
 export { NICKNAME_RE };
 
 export const registerInput = z.object({
-  email: z.email({ error: "Похоже, в почте опечатка" }).transform((s) => s.trim().toLowerCase()),
+  email: z
+    .string()
+    .trim()
+    .min(1, { error: "Нужна почта" })
+    .pipe(z.email({ error: "Похоже, в почте опечатка" }))
+    .transform((s) => s.toLowerCase()),
   password: z.string().min(PASSWORD_MIN, { error: PASSWORD_HINT }).max(128),
   firstName: z.string().trim().min(1, { error: "Нужно имя" }).max(60),
   lastName: z.string().trim().min(1, { error: "Нужна фамилия" }).max(60),
@@ -26,9 +31,10 @@ export type RegisterResult =
   | { ok: true }
   | { ok: false; field?: keyof RegisterInput; message: string };
 
+/** Dashes are decoration: «NZM98N7R» finds NZM9-8N7R, the way people retype a code. */
 function activeCodeWhere(code: string) {
   return and(
-    eq(inviteCodes.code, code),
+    sql`replace(${inviteCodes.code}, '-', '') = ${code.replace(/[\s-]/g, "")}`,
     isNull(inviteCodes.revokedAt),
     lt(inviteCodes.uses, inviteCodes.maxUses),
     or(isNull(inviteCodes.expiresAt), gt(inviteCodes.expiresAt, sql`now()`)),

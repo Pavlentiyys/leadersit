@@ -18,6 +18,16 @@ const COLUMNS = [
 ] as const;
 const LABEL: Record<string, string> = Object.fromEntries(COLUMNS);
 const dt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "Europe/Moscow" });
+const dty = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Moscow" });
+const isoDay = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Moscow" }).format(ms);
+
+/** "до 28 дек." this year, with the year otherwise; a missed deadline says so (done tasks never do). */
+function deadlineText(deadline: string | Date, status: string, now: number) {
+  const d = new Date(deadline);
+  const sameYear = d.getUTCFullYear() === new Date(now).getUTCFullYear();
+  const late = status !== "done" && isoDay(d.getTime()) < isoDay(now);
+  return `до ${(sameYear ? dt : dty).format(d)}${late ? ", просрочена" : ""}`;
+}
 const dtt = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" });
 
 /**
@@ -46,6 +56,7 @@ export function Kanban({
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [onlySprint, setOnlySprint] = useState(false);
+  const [now] = useState(() => Date.now());
   const tasks = sprint && onlySprint ? all.filter((t) => t.sprintId === sprint.id) : all;
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
@@ -64,7 +75,7 @@ export function Kanban({
           Только задачи спринта «{sprint.name}»
         </label>
       ) : null}
-      <div className="mt-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
+      <div className="relative mt-6 grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
         {COLUMNS.map(([status, label]) => {
           const col = tasks.filter((t) => t.status === status);
           return (
@@ -95,7 +106,7 @@ export function Kanban({
                   </button>
                   <p className="mt-1 text-sm text-ink-soft">
                     {t.assignee ?? "без ответственного"}
-                    {t.deadline ? ` · до ${dt.format(new Date(t.deadline))}` : ""}
+                    {t.deadline ? ` · ${deadlineText(t.deadline, t.status, now)}` : ""}
                   </p>
                   {teacher ? null : <label className="mt-2 block text-xs font-semibold text-ink-soft">
                     Статус
@@ -125,6 +136,7 @@ export function Kanban({
 
 function NewTask({ members, disabled, onCreate }: { members: Member[]; disabled: boolean; onCreate: (input: unknown) => void }) {
   const [title, setTitle] = useState("");
+  const [today] = useState(() => isoDay(Date.now()));
   return (
     <form
       className="flex flex-col gap-2 rounded-[var(--radius-sheet)] bg-paper p-4 shadow-sheet sm:flex-row sm:items-end"
@@ -132,6 +144,8 @@ function NewTask({ members, disabled, onCreate }: { members: Member[]; disabled:
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         onCreate({ title, description: "", assigneeId: f.get("assignee") || null, deadline: f.get("deadline") || null });
+        // the next task starts clean: no assignee or deadline carried over from this one
+        e.currentTarget.reset();
         setTitle("");
       }}
     >
@@ -152,7 +166,7 @@ function NewTask({ members, disabled, onCreate }: { members: Member[]; disabled:
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
         Срок
-        <input type="date" name="deadline" className="field" />
+        <input type="date" name="deadline" min={today} className="field" />
       </label>
       <button type="submit" className="btn-ink" disabled={disabled || title.trim().length < 3}>
         Добавить
@@ -185,6 +199,8 @@ function describe(ev: Details["events"][number]) {
 function TaskDialog({ taskId, members, me, teamLocked, teacher, onClose }: { taskId: string; members: Member[]; me: string | null; teamLocked: boolean; teacher: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, setData] = useState<Details | null>(null);
+  const [now] = useState(() => Date.now());
+  const [saved, setSaved] = useState(false);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -237,7 +253,7 @@ function TaskDialog({ taskId, members, me, teamLocked, teacher, onClose }: { tas
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
-                act(() => updateTaskAction(taskId, { title: f.get("title"), description: f.get("description"), assigneeId: f.get("assignee") || null, deadline: f.get("deadline") || null }));
+                act(() => updateTaskAction(taskId, { title: f.get("title"), description: f.get("description"), assigneeId: f.get("assignee") || null, deadline: f.get("deadline") || null }), () => setSaved(true));
               }}
             >
               <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -265,16 +281,23 @@ function TaskDialog({ taskId, members, me, teamLocked, teacher, onClose }: { tas
                   <input type="date" name="deadline" className="field" defaultValue={t.deadline ? new Date(t.deadline).toISOString().slice(0, 10) : ""} />
                 </label>
               </div>
-              <button type="submit" className="btn-ink self-start" disabled={pending}>
-                Сохранить
-              </button>
+              <div className="flex items-center gap-3">
+                <button type="submit" className="btn-ink" disabled={pending} onClick={() => setSaved(false)}>
+                  Сохранить
+                </button>
+                {saved && !pending ? (
+                  <span role="status" className="text-sm font-semibold text-ok">
+                    Сохранено
+                  </span>
+                ) : null}
+              </div>
             </form>
           ) : (
             <div>
               <h2 className="font-display text-2xl font-bold text-ink-pool">{t.title}</h2>
               <p className="mt-1 text-ink-soft">
                 {members.find((m) => m.id === t.assigneeId)?.nickname ?? "без ответственного"}
-                {t.deadline ? ` · до ${dt.format(new Date(t.deadline))}` : ""}
+                {t.deadline ? ` · ${deadlineText(t.deadline, t.status, now)}` : ""}
               </p>
               {t.description ? <p className="mt-3 whitespace-pre-line">{t.description}</p> : null}
             </div>

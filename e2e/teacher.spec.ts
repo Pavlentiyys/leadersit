@@ -8,19 +8,21 @@ test("teacher: invite code, module schedule, gradebook CSV", async ({ page }, in
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByRole("heading", { name: "Кабинет преподавателя" })).toBeVisible();
 
-  await expect(page.locator("code", { hasText: "DEMO-2027" })).toBeVisible(); // list streamed in
-  const before = await page.locator("code").count();
-  await page.getByRole("button", { name: "Создать код" }).click();
-  await expect(page.locator("code")).toHaveCount(before + 1);
-  await expect(page.locator("code").first()).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  // a teacher may run several groups (the demo seed adds two more): work inside the base one
+  const group = page.getByRole("region", { name: "Демо-группа" });
+  await expect(group.locator("code", { hasText: "DEMO-2027" })).toBeAttached(); // list streamed in (older codes fold away)
+  const before = await group.locator("code").count();
+  await group.getByRole("button", { name: "Создать код" }).click();
+  await expect(group.locator("code")).toHaveCount(before + 1);
+  await expect(group.locator("code").first()).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
-  const m2 = page.locator("form").filter({ hasText: "1:1 и обратная связь" });
+  const m2 = group.locator("form").filter({ hasText: "1:1 и обратная связь" });
   await m2.getByLabel("Открыть").fill("2027-02-16T09:00");
   await m2.getByRole("button", { name: "Сохранить" }).click();
   await page.reload();
-  await expect(page.locator("form").filter({ hasText: "1:1 и обратная связь" }).getByLabel("Открыть")).toHaveValue("2027-02-16T09:00");
+  await expect(group.locator("form").filter({ hasText: "1:1 и обратная связь" }).getByLabel("Открыть")).toHaveValue("2027-02-16T09:00");
 
-  const href = await page.getByRole("link", { name: "Скачать ведомость (CSV)" }).getAttribute("href");
+  const href = await group.getByRole("link", { name: "Скачать ведомость (CSV)" }).getAttribute("href");
   const res = await page.request.get(href!);
   expect(res.headers()["content-type"]).toContain("text/csv");
   const csv = await res.text();
@@ -30,5 +32,5 @@ test("teacher: invite code, module schedule, gradebook CSV", async ({ page }, in
 
   // leave the demo schedule as it was
   await m2.getByLabel("Открыть").fill("");
-  await page.locator("form").filter({ hasText: "1:1 и обратная связь" }).getByRole("button", { name: "Сохранить" }).click();
+  await group.locator("form").filter({ hasText: "1:1 и обратная связь" }).getByRole("button", { name: "Сохранить" }).click();
 });

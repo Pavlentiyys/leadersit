@@ -20,7 +20,9 @@ export function CatOnboarding({ initial }: { initial?: CatSpec }) {
         onSave={(spec) =>
           start(async () => {
             const r = await saveCatAction(spec);
-            if (r && !r.ok) setError(r.error);
+            if (!r.ok) return setError(r.error);
+            // a full load: the router may still hold the «no cat yet» answer for the map
+            window.location.assign(r.next);
           })
         }
       />

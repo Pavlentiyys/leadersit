@@ -13,7 +13,7 @@ import { PASSWORD_MIN } from "@/lib/password";
 const DEMO_ALLOWED = new Set(["/sign-in/email", "/sign-out", "/get-session"]);
 
 export const auth = betterAuth({
-  appName: "Котлид",
+  appName: "CatHead",
   baseURL: baseUrl,
   secret: authSecret,
   database: drizzleAdapter(db, {
@@ -38,7 +38,7 @@ export const auth = betterAuth({
         await sendMail(
           actionEmail({
             to: user.email,
-            subject: "Котлид: вас пригласили преподавателем",
+            subject: "CatHead: вас пригласили преподавателем",
             greeting: `Здравствуйте, ${user.name}!`,
             body: "Администратор создал для вас кабинет преподавателя курса «Лидерство в IT». Задайте пароль, чтобы войти. Ссылка действует 1 час; если она истекла, воспользуйтесь «Забыли пароль?» на странице входа.",
             cta: "Задать пароль",
@@ -51,7 +51,7 @@ export const auth = betterAuth({
       await sendMail(
         actionEmail({
           to: user.email,
-          subject: "Котлид: сброс пароля",
+          subject: "CatHead: сброс пароля",
           greeting: `Привет, ${user.name}!`,
           body: "Кто-то (надеемся, ты) попросил сбросить пароль. Ссылка действует 1 час.",
           cta: "Задать новый пароль",
@@ -67,7 +67,7 @@ export const auth = betterAuth({
       await sendMail(
         actionEmail({
           to: user.email,
-          subject: "Котлид: подтверди почту",
+          subject: "CatHead: подтверди почту",
           greeting: `Привет, ${user.name}!`,
           body: "Подтверди почту, чтобы начать курс «Лидерство в IT».",
           cta: "Подтвердить почту",

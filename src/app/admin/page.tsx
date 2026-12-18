@@ -37,7 +37,7 @@ export default function AdminPage() {
       </header>
       <main className="mx-auto w-full max-w-[90rem] px-5 py-8 sm:px-8 lg:px-12">
         <h1 className="font-display text-4xl font-bold text-ink-pool">Мини-админка</h1>
-        <nav aria-label="Разделы админки" className="-mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <nav aria-label="Разделы админки" className="relative -mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
           <ul className="flex gap-2 whitespace-nowrap">
             {SECTIONS.map(([id, title]) => (
               <li key={id}>
@@ -135,7 +135,7 @@ async function AdminBody() {
               </p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-semibold text-ink-pool">История версий ({m.history.length})</summary>
-                <div className="mt-2 overflow-x-auto">
+                <div className="relative mt-2 overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Версии модуля {m.title}</caption>
                     <thead className="text-ink-soft">

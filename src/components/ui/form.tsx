@@ -13,7 +13,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
         <TuxedoCat className="absolute bottom-0 left-6 hidden w-36 drop-shadow-[0_8px_14px_rgba(27,43,102,0.35)] lg:block" />
       </div>
       <div className="flex flex-col px-5 pt-5 pb-8 sm:px-10 lg:px-16 lg:py-10">
-        <Link href="/" aria-label="Котлид — на главную" className="self-start">
+        <Link href="/" aria-label="CatHead — на главную" className="self-start">
           <Wordmark />
         </Link>
         <div className="flex flex-col pt-8 pb-6 lg:flex-1 lg:justify-center lg:py-10">
