@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RingBoard, RingChat, RingTeam, Wordmark } from "@/components/brand";
+import { Cast } from "@/components/landing/cast";
 import { EbruBathStatic } from "@/components/landing/ebru-static";
 import { HeroBath } from "@/components/landing/hero-bath";
 import { InviteForm } from "@/components/landing/invite-form";
@@ -22,6 +23,9 @@ export default function Home() {
           <Wordmark />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-3" aria-label="Основная навигация">
+          <a href="#cast" className="hidden rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink hover:bg-ink-pool/6 md:inline">
+            Команда
+          </a>
           <a href="#scene" className="hidden rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink hover:bg-ink-pool/6 md:inline">
             Как это устроено
           </a>
@@ -38,7 +42,7 @@ export default function Home() {
         {/* First viewport: the thesis + the working action on the left, the live bath bleeding to the edge. */}
         <section className="mx-auto grid w-full max-w-[90rem] gap-6 px-5 pt-4 pb-14 sm:px-8 lg:min-h-[min(calc(100dvh-5.5rem),58rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-0 lg:pt-6 lg:pr-0 lg:pb-10 lg:pl-12">
           <div className="flex flex-col justify-center lg:pr-14">
-            <h1 className="marble-text font-display text-[clamp(2.9rem,6.2vw,5.6rem)] leading-[0.95] font-bold tracking-[-0.025em] text-balance">
+            <h1 className="marble-text font-display text-[clamp(2.75rem,4.6vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.025em] text-balance">
               Каждое решение оставляет след
             </h1>
             <p className="mt-5 max-w-[34rem] text-lg leading-snug text-ink sm:text-xl">
@@ -59,13 +63,22 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="cast" className="scroll-mt-6 pt-6 pb-20 sm:pb-28 lg:pt-10">
+          <div className="mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-12">
+            <h2 className="mb-8 max-w-3xl font-display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance text-ink-pool">
+              Знакомься: твоя команда
+            </h2>
+            <Cast />
+          </div>
+        </section>
+
         <section id="scene" className="scroll-mt-6 bg-paper-deep/60 py-20 sm:py-28">
           <div className="mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-12">
             <h2 className="max-w-3xl font-display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance text-ink-pool">
               Сцена, а не тест с вариантами
             </h2>
             <p className="mt-5 mb-10 max-w-2xl text-lg leading-relaxed text-ink">
-              В каждом модуле сначала короткая теория, потом сцена с командой: Борис-мейн-кун, сиамская Сима, юный британец Тим и ещё четверо котов. Попробуй сам — это пример сцены из модуля «Стили и ситуационное лидерство».
+              В каждом модуле сначала короткая теория, потом сцена с этой командой. Попробуй сам: это пример из модуля «Стили и ситуационное лидерство».
             </p>
             <ScenarioDemo />
           </div>
@@ -73,11 +86,11 @@ export default function Home() {
 
         <section id="series" className="scroll-mt-6 py-20 sm:py-28">
           <div className="mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-12">
-            <div className="mb-12 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-              <h2 className="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance text-ink-pool">
+            <div className="mb-12 flex flex-col gap-5">
+              <h2 className="max-w-3xl font-display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance text-ink-pool">
                 Восемь недель — восемь оттисков
               </h2>
-              <p className="max-w-xl text-lg leading-relaxed text-ink">
+              <p className="max-w-2xl text-lg leading-relaxed text-ink">
                 Пройденный модуль снимается с ванны как лист с твоим узором. Модули открываются по неделям, у зачётной попытки их три — в ведомость идёт лучшая.
               </p>
             </div>

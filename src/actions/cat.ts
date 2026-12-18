@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { assertUser } from "@/server/dal/session";
 import { saveCat } from "@/server/services/cats";
@@ -14,7 +13,8 @@ export async function saveCatAction(spec: unknown, next = "/map") {
     throw e;
   }
   // Until now /map, /shop and /wardrobe answered «no cat yet → /onboarding/cat», and the browser's router
-  // remembers that: without forgetting it, the redirect below leads straight back here (production only).
+  // remembers that: a soft redirect from here was served that remembered answer and led straight back
+  // (revalidatePath alone did not clear it). The client therefore leaves with a full page load.
   revalidatePath("/", "layout");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/map");
+  return { ok: true as const, next: next.startsWith("/") && !next.startsWith("//") ? next : "/map" };
 }

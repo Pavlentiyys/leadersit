@@ -121,7 +121,7 @@ test("ТЗ P1: files, edit lock (TC-08), peer-review, analytics and export", asy
 
   /* ── FR-12 ── */
   await teacher.goto("/teacher");
-  await teacher.getByRole("link", { name: "Peer-review" }).first().click();
+  await teacher.getByRole("region", { name: "Демо-группа" }).getByRole("link", { name: "Peer-review" }).click();
   await teacher.getByLabel("Название").fill("Проверка раунда");
   await teacher.getByRole("button", { name: "Начать peer-review" }).click();
   await expect(teacher.getByText("Сдано 0 из 2")).toBeVisible();

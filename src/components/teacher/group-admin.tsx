@@ -25,6 +25,12 @@ export function InvitesPanel({ groupId, invites, origin }: { groupId: string; in
   const [maxUses, setMaxUses] = useState("40");
   const [expires, setExpires] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
+  const [now] = useState(() => Date.now()); // fixed at mount: expiry is judged against the page load
+  const isDead = (i: Invite) => !!i.revokedAt || i.uses >= i.maxUses || (!!i.expiresAt && new Date(i.expiresAt).getTime() < now);
+  const live = invites.filter((i) => !isDead(i));
+  const dead = invites.filter(isDead);
+  const [showAll, setShowAll] = useState(false);
+  const FEW = 3; // the newest codes; the rest stay in the page (hidden) until asked for
   return (
     <div>
       <h3 className="font-display text-2xl font-bold text-ink-pool">Коды приглашения</h3>
@@ -48,40 +54,62 @@ export function InvitesPanel({ groupId, invites, origin }: { groupId: string; in
         </button>
       </form>
       {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
+      {live.length === 0 ? <p className="mt-4 text-ink-soft">Действующих кодов нет — создай новый.</p> : null}
       <ul className="mt-4 flex flex-col gap-2">
-        {invites.map((i) => {
-          const dead = !!i.revokedAt || i.uses >= i.maxUses || (i.expiresAt && new Date(i.expiresAt) < new Date());
-          const link = `${origin}/register?code=${i.code}`;
-          return (
-            <li key={i.id} className={`flex flex-wrap items-center gap-3 rounded-2xl bg-paper px-4 py-3 shadow-sheet ${dead ? "opacity-60" : ""}`}>
-              <code className="font-display text-xl font-bold tracking-[0.06em] text-ink">{i.code}</code>
-              <span className="text-sm text-ink-soft tnum">
-                {i.uses}/{i.maxUses}
-                {i.expiresAt ? ` · до ${fmt.format(new Date(i.expiresAt))}` : ""}
-                {i.revokedAt ? " · отозван" : ""}
-              </span>
-              {!dead ? (
-                <span className="ml-auto flex gap-2">
-                  <button
-                    type="button"
-                    className="btn-line h-9 px-3 text-sm"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(link);
-                      setCopied(i.id);
-                    }}
-                  >
-                    {copied === i.id ? "Скопировано" : "Скопировать ссылку"}
-                  </button>
-                  <button type="button" className="h-9 px-3 text-sm font-semibold text-danger underline" disabled={pending} onClick={() => act(() => revokeInviteAction(i.id))}>
-                    Отозвать
-                  </button>
-                </span>
-              ) : null}
-            </li>
-          );
-        })}
+        {live.map((i, n) => (
+          <li key={i.id} hidden={!showAll && n >= FEW} className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper px-4 py-3 shadow-sheet">
+            <code className="font-display text-xl font-bold tracking-[0.06em] text-ink">{i.code}</code>
+            <InviteMeta invite={i} />
+            <span className="ml-auto flex gap-2">
+              <button
+                type="button"
+                className="btn-line h-9 px-3 text-sm"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(`${origin}/register?code=${i.code}`);
+                  setCopied(i.id);
+                }}
+              >
+                {copied === i.id ? "Скопировано" : "Скопировать ссылку"}
+              </button>
+              <button type="button" className="h-9 px-3 text-sm font-semibold text-danger underline" disabled={pending} onClick={() => act(() => revokeInviteAction(i.id))}>
+                Отозвать
+              </button>
+            </span>
+          </li>
+        ))}
       </ul>
+      {live.length > FEW ? (
+        <button type="button" className="mt-3 text-sm font-semibold text-ink-pool underline decoration-ink-pool/30 underline-offset-4" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Свернуть" : `Показать все действующие (${live.length})`}
+        </button>
+      ) : null}
+      {/* used up, expired and revoked codes only matter as history: folded away so the group stays short */}
+      {dead.length > 0 ? (
+        <details className="mt-3 group/dead">
+          <summary className="cursor-pointer text-sm font-semibold text-ink-soft underline decoration-ink/30 underline-offset-4 hover:text-ink">
+            Неактивные коды ({dead.length})
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {dead.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper/70 px-4 py-2 opacity-70">
+                <code className="font-display text-lg font-bold tracking-[0.06em] text-ink">{i.code}</code>
+                <InviteMeta invite={i} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
+  );
+}
+
+function InviteMeta({ invite: i }: { invite: Invite }) {
+  return (
+    <span className="text-sm text-ink-soft tnum">
+      {i.uses}/{i.maxUses}
+      {i.expiresAt ? ` · до ${fmt.format(new Date(i.expiresAt))}` : ""}
+      {i.revokedAt ? " · отозван" : ""}
+    </span>
   );
 }
 

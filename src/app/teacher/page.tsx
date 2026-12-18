@@ -94,9 +94,11 @@ async function Groups() {
           ]);
           const checks = await Promise.all(teams.map((t) => teamCheck(t.id)));
           return (
-            <section key={g.id}>
+            <section key={g.id} aria-labelledby={`group-${g.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-3xl font-bold text-ink-pool">{g.name}</h2>
+                <h2 id={`group-${g.id}`} className="font-display text-3xl font-bold text-ink-pool">
+                  {g.name}
+                </h2>
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/teacher/groups/${g.id}`} className="btn-ink btn-sm">
                     Аналитика и отчёты
@@ -118,8 +120,9 @@ async function Groups() {
                 <SchedulePanel groupId={g.id} slots={schedule.map((m) => ({ id: m.id, order: m.order, title: m.title, opensAt: m.opensAt?.toISOString() ?? null, deadlineAt: m.deadlineAt?.toISOString() ?? null }))} />
               </div>
               <div className="mt-5 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                <div className="overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
-                  <table className="w-full text-left text-[0.95rem]">
+                <div className="relative overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
+                  {/* scrolls sideways on a phone: a points form wrapped into three lines made every row ~190px tall */}
+                  <table className="w-full min-w-[46rem] text-left text-[0.95rem]">
                     <caption className="sr-only">Студенты группы {g.name}</caption>
                     <thead className="border-b border-ink-pool/10 text-sm text-ink-soft">
                       <tr>
