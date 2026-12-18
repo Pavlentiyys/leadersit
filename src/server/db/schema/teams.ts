@@ -23,6 +23,14 @@ export const teams = pgTable("teams", {
   lockedAt: ts("locked_at"),
   lockedBy: text("locked_by").references(() => user.id, { onDelete: "set null" }),
   lockReason: text("lock_reason"),
+  /**
+   * The secret in the team's invite link (/team/join/<token>): a classmate who opens it joins at
+   * once, no request. 32 hex chars from a random UUID; the leader can reset it to kill old links.
+   */
+  inviteToken: text("invite_token")
+    .notNull()
+    .unique()
+    .default(sql`replace(gen_random_uuid()::text, '-', '')`),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 

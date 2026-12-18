@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ProfileCard } from "@/components/student/profile-card";
 import { PeerResults } from "@/components/student/peer-results";
 import { ProfileForm } from "@/components/student/profile-form";
+import { SignOutButton } from "@/components/sign-out-button";
 import { requireUser } from "@/server/dal/session";
 import { peerResultsFor } from "@/server/services/peer";
 import { ownProfile } from "@/server/services/profile";
@@ -19,6 +20,11 @@ export default function ProfilePage() {
       <Suspense fallback={<div className="mt-8 h-[36rem] animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
         <Profile />
       </Suspense>
+      {/* the account's exit lives at the very bottom of the profile, not in the header */}
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-ink-pool/10 pt-6">
+        <p className="text-sm text-ink-soft">Прогресс сохраняется сам, выйти можно в любой момент.</p>
+        <SignOutButton />
+      </div>
     </main>
   );
 }

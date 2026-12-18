@@ -80,7 +80,9 @@ describe("buildIslands", () => {
     expect(islands.map((i) => i.state)).toEqual(["done", "locked", "soon", "soon", "soon", "soon", "soon", "soon"]);
     expect(islands[0]).toMatchObject({ slug: "m1", best: 86, status: "Пройден · лучший балл 86" });
     expect(islands[1].status).toBe("Сначала пройди модуль 1");
-    expect(islands[2]).toMatchObject({ slug: null, title: "Модуль 3" });
+    // an unpublished slot still shows the planned topic, not just its number
+    expect(islands[2]).toMatchObject({ slug: null, title: "Agile и методологии разработки ПО" });
+    expect(islands[4]).toMatchObject({ slug: null, title: "Как быть Scrum-мастером" });
   });
   it("explains a date lock with the date and keeps access exactly as the server said", () => {
     const islands = buildIslands([mod(1, { access: { state: "locked-date", opensAt: new Date("2027-03-01T09:00:00Z") } })]);

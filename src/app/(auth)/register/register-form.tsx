@@ -9,6 +9,7 @@ import { PASSWORD_HINT, PASSWORD_MIN } from "@/lib/password";
 
 export function RegisterForm() {
   const params = useSearchParams();
+  // a successful sign-up never comes back here: the action signs the student in and redirects
   const [state, action, pending] = useActionState<RegisterState, FormData>(registerAction, null);
   const form = useRef<HTMLFormElement>(null);
   // after a rejected submit, take the student to the first thing to fix instead of leaving
@@ -20,18 +21,6 @@ export function RegisterForm() {
     bad.scrollIntoView({ block: "center", behavior: "smooth" });
     if (bad.matches("input, select, textarea")) bad.focus({ preventScroll: true });
   }, [state]);
-
-  if (state?.ok) {
-    return (
-      <div className="flex flex-col gap-3">
-        <FormAlert tone="ok">Почти готово! Мы отправили письмо для подтверждения почты.</FormAlert>
-        <p className="text-ink-soft">Открой письмо и перейди по ссылке — после этого можно войти.</p>
-        <Link href="/login" className="font-semibold underline">
-          Ко входу
-        </Link>
-      </div>
-    );
-  }
 
   const fieldErrors: Record<string, string> =
     state && !state.ok ? ("fieldErrors" in state ? state.fieldErrors : state.field ? { [state.field]: state.message } : {}) : {};

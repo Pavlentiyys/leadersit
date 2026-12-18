@@ -401,28 +401,24 @@ function IslandNode({
       lock.current.rotation.y = Math.sin(t * 0.9 + phase) * 0.5;
   });
 
-  const interactive = !soon;
-  const handlers = interactive
-    ? {
-        onPointerOver: (e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          onHover(index);
-          document.body.style.cursor =
-            island.state === "open" || island.state === "done"
-              ? "pointer"
-              : "help";
-        },
-        onPointerOut: () => {
-          onHover(null);
-          document.body.style.cursor = "";
-        },
-        onClick: (e: ThreeEvent<MouseEvent>) => {
-          e.stopPropagation();
-          if (e.delta > 8) return; // that was a drag to look around, not a tap
-          onPick(index);
-        },
-      }
-    : {};
+  // every island answers hover and tap — a «скоро» one too, so its planned title shows in the tooltip
+  const handlers = {
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      onHover(index);
+      document.body.style.cursor =
+        island.state === "open" || island.state === "done" ? "pointer" : "help";
+    },
+    onPointerOut: () => {
+      onHover(null);
+      document.body.style.cursor = "";
+    },
+    onClick: (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      if (e.delta > 8) return; // that was a drag to look around, not a tap
+      onPick(index);
+    },
+  };
 
   const y = soon ? 0.35 : ISLAND_Y;
   return (
@@ -499,7 +495,7 @@ function IslandLabel({ island, hot }: { island: Island; hot: boolean }) {
         : "bg-paper/90 text-ink-soft";
   return (
     <div className="flex flex-col items-center gap-1">
-      {hot && !soon ? (
+      {hot ? (
         <div
           data-testid="island-tooltip"
           className="w-max max-w-[15rem] rounded-[10px] bg-paper px-3 py-2 text-center shadow-sheet"

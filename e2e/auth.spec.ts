@@ -3,8 +3,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import postgres from "postgres";
 
 /**
- * Accounts end to end: sign-up with the group code and PD consent → confirmation email (Mailpit)
- * → auto sign-in; wrong password; forgotten password → reset email → new password; who gets
+ * Accounts end to end: sign-up with the group code and PD consent → signed in at once (no email
+ * confirmation); wrong password; forgotten password → reset email → new password; who gets
  * turned away where. The `e2e-student-*@test.local` account it creates is deleted after the file.
  */
 
@@ -47,7 +47,7 @@ async function signIn(page: Page, email: string, password = DEMO_PASSWORD) {
   await page.getByRole("button", { name: "Войти" }).click();
 }
 
-test("sign-up by group code: checks, confirmation email, auto sign-in; then a password reset", async ({ page, request }, info) => {
+test("sign-up by group code: checks, then signed in at once; then a password reset", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough");
   test.slow();
   const stamp = Date.now().toString(36);
@@ -85,20 +85,16 @@ test("sign-up by group code: checks, confirmation email, auto sign-in; then a pa
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(page.getByText("Этот ник уже занят")).toBeVisible();
 
-  // all good
+  // all good: no email confirmation — the new student is signed in at once and builds a cat
   await page.getByLabel("Ник для рейтинга").fill(nickname);
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page.getByText("Мы отправили письмо для подтверждения почты")).toBeVisible();
-
-  // can't sign in before confirming
-  await signIn(page, email, "e2e-password-1");
-  await expect(page.getByText("Почта ещё не подтверждена")).toBeVisible();
-  await expect(page).toHaveURL(/\/login/);
-
-  // the confirmation link signs in and leads to building a cat
-  await page.goto(await mailLink(request, email, "CatHead: подтверди почту"));
   await page.waitForURL(/\/onboarding\/cat$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  // the same password works for a fresh sign-in, too
+  await page.context().clearCookies();
+  await signIn(page, email, "e2e-password-1");
+  await page.waitForURL(/\/onboarding\/cat$/);
 
   // forgotten password: same answer for anyone, the email sets a new password, the old one stops working
   await page.context().clearCookies();

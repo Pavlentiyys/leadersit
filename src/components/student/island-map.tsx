@@ -213,7 +213,7 @@ function IslandItem({
         {isl.state === "done" ? <CheckCircle size={20} weight="fill" aria-hidden="true" /> : isl.slot}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-[1.05rem] leading-tight font-bold text-ink">{isl.state === "soon" ? `Модуль ${isl.slot}` : isl.title}</span>
+        <span className="block font-display text-[1.05rem] leading-tight font-bold text-ink">{isl.title}</span>
         <span id={statusId} className="mt-0.5 flex items-center gap-1 text-[0.8rem] leading-snug text-ink-soft">
           {isl.state === "locked" ? <LockSimple size={12} weight="bold" aria-hidden="true" className="shrink-0" /> : null}
           {isl.status}
@@ -243,10 +243,10 @@ function IslandItem({
         >
           {body}
         </Link>
-      ) : isl.state === "locked" ? (
+      ) : isl.state === "locked" || isl.state === "soon" ? (
         <button
           type="button"
-          aria-label={`${name} — закрыт`}
+          aria-label={`${name} — ${isl.state === "soon" ? "скоро" : "закрыт"}`}
           aria-describedby={statusId}
           className={`${row} cursor-help hover:bg-bath`}
           onMouseEnter={onActivate}

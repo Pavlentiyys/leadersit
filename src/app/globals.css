@@ -223,15 +223,6 @@ a {
   border-color: var(--danger);
 }
 
-/* Icon-only pill on phones (student HUD), the word from 640px up. */
-@media (max-width: 639.98px) {
-  .btn-line-compact {
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-  }
-}
-
 /* Small controls for dense places: task cards, filters, teacher panels. */
 .btn-sm {
   height: 2.5rem;
@@ -302,4 +293,84 @@ a {
 }
 .hero-copy-in {
   animation: hero-copy-in 0.6s var(--ease-out) both;
+}
+
+/* the phone «Меню» sheet: the page behind dims a little, so the sheet reads as on top */
+.more-sheet::backdrop {
+  background: oklch(31% 0.11 268 / 0.18);
+}
+
+/* Landing actions: solid coral for the one signup action, a light outline on dark grounds. No marble. */
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  height: 3.25rem;
+  padding: 0 1.6rem;
+  border-radius: var(--radius-control);
+  background: var(--coral);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 oklch(100% 0 0 / 0.25) inset, 0 10px 22px -12px oklch(45% 0.15 38 / 0.8);
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.btn-cta:hover {
+  background: oklch(69% 0.165 40);
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 oklch(100% 0 0 / 0.25) inset, 0 14px 26px -12px oklch(45% 0.15 38 / 0.85);
+}
+.btn-cta:active {
+  transform: translateY(1px) scale(0.99);
+}
+.btn-ghost-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-control);
+  border: 1.5px solid oklch(97% 0.01 85 / 0.5);
+  color: var(--on-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.btn-ghost-light:hover {
+  background: oklch(97% 0.01 85 / 0.1);
+  border-color: oklch(97% 0.01 85 / 0.8);
+}
+/* FAQ: the disclosure marker is our own ring-and-plus, not the browser triangle */
+.faq summary {
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq [data-plus] {
+  transition: transform 220ms var(--ease-out);
+}
+.faq details[open] [data-plus] {
+  transform: rotate(45deg);
+}
+
+/* Landing hero: the copy arrives in reading order from the very first paint (no wait for JS). */
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero-item] {
+    animation: hero-rise 0.9s var(--ease-out) both;
+  }
+  [data-hero-item="1"] {
+    animation-delay: 110ms;
+  }
+  [data-hero-item="2"] {
+    animation-delay: 220ms;
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(6px);
+  }
 }

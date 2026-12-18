@@ -1,5 +1,6 @@
 "use server";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { mailEnabled } from "@/server/env";
 import { registerInput, registerStudent, type RegisterResult } from "@/server/services/registration";
 
@@ -25,8 +26,11 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     return { ok: false, fieldErrors, message: "Проверь поля формы" };
   }
   const h = await headers();
-  return registerStudent(parsed.data, {
+  const result = await registerStudent(parsed.data, {
     ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
     userAgent: h.get("user-agent") ?? undefined,
   });
+  if (!result.ok) return result;
+  // Sign-up already opened the session; the home page sends a new student on to building a cat.
+  redirect("/");
 }

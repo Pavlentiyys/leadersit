@@ -7,7 +7,7 @@ import { removeFile } from "@/server/services/files";
 import { submitReview } from "@/server/services/peer";
 import { cancelSprint, closeSprint, createSprint, saveCeremonies, savePlanning, setSprintTask, startSprint } from "@/server/services/sprints";
 import { addPoints } from "@/server/services/teacher";
-import { createTeam, decideRequest, joinTeam, leaveTeam, TeamError, withdrawRequest, type Actor } from "@/server/services/teams";
+import { createTeam, decideRequest, joinByInvite, joinTeam, leaveTeam, resetInviteLink, TeamError, withdrawRequest, type Actor } from "@/server/services/teams";
 import type { Role } from "@/server/auth";
 
 type R<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -34,6 +34,9 @@ export const decideAction = async (requestId: string, approve: boolean) =>
   run(["student", "teacher", "admin"], (a) => decideRequest(a, id.parse(requestId), approve).then((r) => ({ status: r.status, reasons: r.check.reasons })), "/team");
 export const withdrawRequestAction = async (teamId: string) => run(["student"], (a) => withdrawRequest(a, id.parse(teamId)), "/team");
 export const leaveTeamAction = async () => run(["student"], (a) => leaveTeam(a).then(() => null), "/team");
+/* invite link: a classmate who opens it joins at once; the leader can reset it */
+export const joinByInviteAction = async (token: string) => run(["student"], (a) => joinByInvite(a, z.string().max(64).parse(token)).then(() => null), "/team");
+export const resetInviteAction = async () => run(["student"], (a) => resetInviteLink(a), "/team");
 
 export const createTaskAction = async (teamId: string, input: unknown) => run(["student"], (a) => createTask(a, id.parse(teamId), input).then(() => null), "/team");
 export const moveTaskAction = async (taskId: string, to: string) =>

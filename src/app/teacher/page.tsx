@@ -128,8 +128,32 @@ async function Groups() {
                 <SchedulePanel groupId={g.id} slots={schedule.map((m) => ({ id: m.id, order: m.order, title: m.title, opensAt: m.opensAt?.toISOString() ?? null, deadlineAt: m.deadlineAt?.toISOString() ?? null }))} />
               </div>
               <div className="mt-5 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                <div className="relative overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
-                  {/* scrolls sideways on a phone: a points form wrapped into three lines made every row ~190px tall */}
+                {/* a phone gets one card per student; from a tablet up, the table */}
+                <ul className="flex flex-col gap-2 md:hidden" aria-label={`Студенты группы ${g.name}`}>
+                  {students.map((s) => (
+                    <li key={s.id} className="rounded-2xl bg-paper px-4 py-3 shadow-sheet">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0">
+                          {s.nickname ? (
+                            <Link href={`/teacher/students/${encodeURIComponent(s.nickname)}`} className="font-semibold text-ink underline decoration-ink/30 underline-offset-4">
+                              {s.name}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-ink">{s.name}</span>
+                          )}
+                          {s.nickname ? <span className="block truncate text-sm text-ink-soft">{s.nickname}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-sm text-ink-soft">
+                          рейтинг <b className="text-base text-ink tnum">{s.rating}</b>
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <PointsForm studentId={s.id} name={s.name} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="relative hidden overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet md:block">
                   <table className="w-full min-w-[46rem] text-left text-[0.95rem]">
                     <caption className="sr-only">Студенты группы {g.name}</caption>
                     <thead className="border-b border-ink-pool/10 text-sm text-ink-soft">

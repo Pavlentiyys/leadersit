@@ -118,9 +118,15 @@ test("phone: the profile tab, adding a skill and saving, without sideways scroll
   await signIn(page, "student3@kotlid.local");
   const nav = page.getByRole("navigation", { name: "Разделы" });
   expect((await nav.boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height / 2); // bottom tab bar
+  // three tabs in the bar, the rest behind the burger
+  await expect(nav.getByRole("link")).toHaveText(["Курс", "Команда", "Рейтинг"]);
+  await nav.getByRole("button", { name: "Меню" }).click();
   await nav.getByRole("link", { name: "Профиль" }).click();
   await expect(page).toHaveURL(/\/profile$/);
+  await expect(nav.getByRole("link", { name: "Профиль" })).toBeHidden(); // the sheet closes on the way
+  await nav.getByRole("button", { name: "Меню" }).click();
   await expect(nav.getByRole("link", { name: "Профиль" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
 
   const form = page.getByRole("form", { name: "Редактирование профиля" });
   await form.getByRole("group", { name: "Быстро добавить" }).getByRole("button", { name: "+ Тестирование" }).click();

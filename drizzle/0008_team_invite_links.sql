@@ -1,0 +1,2 @@
+ALTER TABLE "teams" ADD COLUMN "invite_token" text DEFAULT replace(gen_random_uuid()::text, '-', '') NOT NULL;--> statement-breakpoint
+ALTER TABLE "teams" ADD CONSTRAINT "teams_invite_token_unique" UNIQUE("invite_token");

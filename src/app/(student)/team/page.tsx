@@ -64,6 +64,7 @@ async function Team() {
       sprints={sprintsForClient(sprints)}
       requests={requests.map((r) => ({ id: r.id, nickname: r.nickname ?? "—" }))}
       check={check}
+      inviteToken={team.leaderId === user.id ? team.inviteToken : null}
       />
     </Reveal>
   );
