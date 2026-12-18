@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { decideAction, leaveTeamAction } from "@/actions/team";
 import type { TeamCheck } from "@/domain/progress";
 import { Reveal } from "@/components/motion";
+import { InviteLink } from "./invite-link";
 import { Kanban, type BoardTask } from "./kanban";
 import { LockNotice } from "./lock-notice";
 import { Sprints, type SprintView } from "./sprints";
@@ -19,6 +20,7 @@ export function TeamSpace({
   sprints,
   requests,
   check,
+  inviteToken,
 }: {
   me: string;
   team: { id: string; name: string; status: string; leaderId: string | null; locked: boolean; lockReason: string | null };
@@ -27,6 +29,8 @@ export function TeamSpace({
   sprints: SprintView[];
   requests: { id: string; nickname: string }[];
   check: TeamCheck;
+  /** only the leader gets it: the invite link is theirs to share or reset */
+  inviteToken?: string | null;
 }) {
   const [tab, setTab] = useState<"board" | "sprints" | "chat" | "people">("board");
   const openSprint = sprints.find((s) => s.status !== "closed") ?? null;
@@ -118,6 +122,7 @@ export function TeamSpace({
                 ))}
               </ul>
               {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
+              {isLeader && inviteToken ? <InviteLink token={inviteToken} full={members.length >= 5} locked={team.locked} /> : null}
               {team.locked ? null : (
                 <button type="button" className="mt-8 text-sm font-semibold text-danger underline" disabled={pending} onClick={() => confirm("Выйти из команды?") && start(async () => { const x = await leaveTeamAction(); if (!x.ok) setError(x.error); })}>
                   Выйти из команды

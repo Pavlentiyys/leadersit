@@ -20,8 +20,6 @@ export function LoginForm({ demo, canRegister }: { demo: readonly Demo[]; canReg
   const [pending, setPending] = useState(false);
   const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +30,6 @@ export function LoginForm({ demo, canRegister }: { demo: readonly Demo[]; canReg
   async function signIn(email: string, password: string) {
     setPending(true);
     setError(null);
-    setUnverifiedEmail(null);
     const { error } = await authClient.signIn.email({ email, password });
     setPending(false);
     if (!error) {
@@ -40,35 +37,13 @@ export function LoginForm({ demo, canRegister }: { demo: readonly Demo[]; canReg
       router.refresh();
       return;
     }
-    if (error.status === 403) {
-      setUnverifiedEmail(email);
-      return;
-    }
     setError(error.status === 429 ? "Слишком много попыток. Подожди минуту." : "Неверная почта или пароль");
-  }
-
-  async function resend() {
-    if (!unverifiedEmail) return;
-    await authClient.sendVerificationEmail({ email: unverifiedEmail, callbackURL: "/" });
-    setResent(true);
   }
 
   return (
     <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
       {params.get("reset") === "1" ? <FormAlert tone="ok">Пароль изменён — войди с новым паролем.</FormAlert> : null}
       {error ? <FormAlert>{error}</FormAlert> : null}
-      {unverifiedEmail ? (
-        <FormAlert>
-          Почта ещё не подтверждена.{" "}
-          {resent ? (
-            "Письмо отправлено повторно."
-          ) : (
-            <button type="button" onClick={resend} className="font-semibold underline">
-              Отправить письмо ещё раз
-            </button>
-          )}
-        </FormAlert>
-      ) : null}
       <Field label="Почта" name="email" type="email" autoComplete="email" required />
       <Field label="Пароль" name="password" type="password" autoComplete="current-password" required />
       <SubmitButton pending={pending} disabled={!hydrated}>Войти</SubmitButton>

@@ -120,11 +120,14 @@ export function KotlidMark(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function Wordmark({ className = "" }: { className?: string }) {
+/** `tone="light"` for dark grounds (the landing hero and closing band). */
+export function Wordmark({ className = "", tone = "ink" }: { className?: string; tone?: "ink" | "light" }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <KotlidMark className="size-9 shrink-0" />
-      <span className="font-display text-[1.6rem] leading-none font-extrabold tracking-[-0.01em] text-ink-pool">CatHead</span>
+      <span className={`font-display text-[1.6rem] leading-none font-extrabold tracking-[-0.01em] ${tone === "light" ? "text-on-ink" : "text-ink-pool"}`}>
+        CatHead
+      </span>
     </span>
   );
 }

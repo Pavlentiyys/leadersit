@@ -67,7 +67,7 @@ test("HUD with the toggle fits a 390px phone; reduced motion skips entrances", a
   await page.reload();
   const toggle = page.locator("[data-testid=sound-toggle][data-ready]");
   await expect(toggle).toBeVisible();
-  await expect(page.getByRole("button", { name: "Выйти" })).toBeVisible(); // icon pill on phones, same name
+  await expect(page.getByTestId("hud-avatar")).toBeVisible(); // the cat avatar leads to the profile, where the sign-out lives
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBe(0);
   const box = (await toggle.boundingBox())!;

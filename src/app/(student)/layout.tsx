@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { Coin } from "@/components/cosmetics";
-import { SignOutButton } from "@/components/sign-out-button";
+import { CatBadge } from "@/components/cat-badge";
 import { SoundToggle } from "@/components/sound-toggle";
 import { NavItems, StudentNav } from "@/components/student/student-nav";
 import { requireUser } from "@/server/dal/session";
 import { plural } from "@/lib/plural";
 import { getHud } from "@/server/services/profile";
+import { getCat } from "@/server/services/cats";
 import { HudNumber } from "@/components/student/hud-live";
 
 export default function StudentLayout({ children }: LayoutProps<"/">) {
@@ -46,7 +47,7 @@ export default function StudentLayout({ children }: LayoutProps<"/">) {
 
 async function Hud() {
   const user = await requireUser(["student"]);
-  const hud = await getHud(user.id);
+  const [hud, cat] = await Promise.all([getHud(user.id), getCat(user.id)]);
   const blocks = 8;
   const filled = Math.round((hud.into / Math.max(1, hud.span)) * blocks);
   return (
@@ -71,11 +72,16 @@ async function Hud() {
           <HudNumber kind="coins" initial={hud.coins} />
         </span>
       </Link>
-      <Link href="/profile" className="hidden text-sm font-semibold text-ink-pool underline xl:inline" aria-label={`${user.nickname} — мой профиль`}>
-        {user.nickname}
-      </Link>
       <SoundToggle />
-      <SignOutButton compact />
+      {/* the way to the profile (and to the sign-out at its bottom) is the student's own cat */}
+      <Link
+        href="/profile"
+        className="grid size-11 place-items-center rounded-full ring-ink-pool/20 transition hover:ring-2 focus-visible:ring-2"
+        aria-label={`${user.nickname}: мой профиль`}
+        data-testid="hud-avatar"
+      >
+        <CatBadge spec={cat} size={40} className="rounded-full" />
+      </Link>
     </div>
   );
 }

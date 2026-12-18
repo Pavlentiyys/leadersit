@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
 import { checkTeam, studyRating, teamHealth, TEAM_MAX } from "@/domain/progress";
 import type { Role } from "@/server/auth";
@@ -231,6 +232,83 @@ export async function decideRequest(actor: Actor, requestId: string, approve: bo
   }
   await audit(actor.id, approve ? "team.join_approved" : "team.join_rejected", "team", req.teamId, team.groupId, { userId: req.userId });
   return refreshStatus(req.teamId);
+}
+
+/* ───────── invite links ───────── */
+
+/** The token part of /team/join/<token>: 32 lowercase hex chars (see teams.inviteToken). */
+export const INVITE_TOKEN_RE = /^[0-9a-f]{32}$/;
+
+export type InviteView =
+  | { state: "invalid" }
+  | { state: "member" }
+  | { state: "other-team"; teamName: string }
+  | { state: "locked" | "full" | "open"; team: { name: string; members: { nickname: string; isLeader: boolean }[] } };
+
+/**
+ * What a student sees on opening an invite link. A link of another group's team reads as invalid:
+ * it shows nothing about that team (TC-06).
+ */
+export async function teamByInvite(actor: Actor, token: string): Promise<InviteView> {
+  if (!INVITE_TOKEN_RE.test(token)) return { state: "invalid" };
+  const [team] = await db.select().from(teams).where(eq(teams.inviteToken, token)).limit(1);
+  if (!team || team.groupId !== (await groupOf(actor.id))) return { state: "invalid" };
+  const mine = await myTeam(actor.id);
+  if (mine?.id === team.id) return { state: "member" };
+  if (mine) return { state: "other-team", teamName: mine.name };
+  // nicknames only (no ratings: those need every member's module results)
+  const members = await db
+    .select({ userId: teamMembers.userId, nickname: user.nickname })
+    .from(teamMembers)
+    .innerJoin(user, eq(user.id, teamMembers.userId))
+    .where(eq(teamMembers.teamId, team.id))
+    .orderBy(asc(teamMembers.joinedAt));
+  const view = { name: team.name, members: members.map((m) => ({ nickname: m.nickname ?? "—", isLeader: m.userId === team.leaderId })) };
+  if (team.lockedAt) return { state: "locked", team: view };
+  if (members.length >= TEAM_MAX) return { state: "full", team: view };
+  return { state: "open", team: view };
+}
+
+/**
+ * Join by the team's invite link: the leader shared it, so no request to approve. The same rules
+ * as approving a request apply — own group, one team per student, at most TEAM_MAX, not locked.
+ */
+export async function joinByInvite(actor: Actor, token: string) {
+  if (actor.role !== "student") throw new TeamError("FORBIDDEN", "По ссылке вступают студенты");
+  const invalid = () => new TeamError("NOT_FOUND", "Ссылка недействительна — попроси у лидера новую");
+  if (!INVITE_TOKEN_RE.test(token)) throw invalid();
+  const [team] = await db.select().from(teams).where(eq(teams.inviteToken, token)).limit(1);
+  if (!team || team.groupId !== (await groupOf(actor.id))) throw invalid();
+  if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде — по правилам курса команда одна");
+  if (team.lockedAt) throw membershipLocked();
+
+  await db
+    .transaction(async (tx) => {
+      // lock the team row so two classmates can't both take the last seat
+      await tx.execute(sql`select 1 from ${teams} where ${teams.id} = ${team.id} for update`);
+      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, team.id));
+      if (n >= TEAM_MAX) throw new TeamError("RULES", `В команде уже ${TEAM_MAX} человек — это максимум`);
+      await tx.insert(teamMembers).values({ teamId: team.id, userId: actor.id }); // unique: one team per student
+      await tx.update(teamJoinRequests).set({ status: "withdrawn" }).where(and(eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
+    })
+    .catch((e) => {
+      if ((e as { code?: string; cause?: { code?: string } })?.cause?.code === "23505") throw new TeamError("CONFLICT", "Ты уже вступил(а) в другую команду");
+      throw e;
+    });
+  await audit(actor.id, "team.joined_by_link", "team", team.id, team.groupId);
+  await refreshStatus(team.id);
+  return team;
+}
+
+/** The leader issues a new invite link; the old one stops working at once. */
+export async function resetInviteLink(actor: Actor) {
+  const team = await myTeam(actor.id);
+  if (!team) throw new TeamError("NOT_FOUND", "Ты не в команде");
+  if (team.leaderId !== actor.id) throw new TeamError("FORBIDDEN", "Ссылку-приглашение меняет лидер команды");
+  const token = randomBytes(16).toString("hex");
+  await db.update(teams).set({ inviteToken: token }).where(eq(teams.id, team.id));
+  await audit(actor.id, "team.invite_reset", "team", team.id, team.groupId);
+  return token;
 }
 
 export async function leaveTeam(actor: Actor) {

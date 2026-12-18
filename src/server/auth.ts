@@ -28,7 +28,10 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    // No email confirmation: sign-up opens a session at once (autoSignIn stays at its default, true —
+    // with it off, or with verification required, Better Auth answers a taken email with a fake user
+    // instead of an error, and registration could no longer tell the student the email is taken).
+    requireEmailVerification: false,
     minPasswordLength: PASSWORD_MIN,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
@@ -55,22 +58,6 @@ export const auth = betterAuth({
           greeting: `Привет, ${user.name}!`,
           body: "Кто-то (надеемся, ты) попросил сбросить пароль. Ссылка действует 1 час.",
           cta: "Задать новый пароль",
-          url,
-        }),
-      );
-    },
-  },
-  emailVerification: {
-    sendOnSignUp: true,
-    autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      await sendMail(
-        actionEmail({
-          to: user.email,
-          subject: "CatHead: подтверди почту",
-          greeting: `Привет, ${user.name}!`,
-          body: "Подтверди почту, чтобы начать курс «Лидерство в IT».",
-          cta: "Подтвердить почту",
           url,
         }),
       );
@@ -107,7 +94,6 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": { window: 60, max: 60 },
       "/request-password-reset": { window: 60, max: 10 },
-      "/send-verification-email": { window: 60, max: 10 },
     },
   },
   telemetry: { enabled: false },

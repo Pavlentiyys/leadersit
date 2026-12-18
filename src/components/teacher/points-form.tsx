@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { addPointsAction } from "@/actions/team";
 
 export function PointsForm({ studentId, name }: { studentId: string; name: string }) {
@@ -7,6 +7,7 @@ export function PointsForm({ studentId, name }: { studentId: string; name: strin
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const uid = useId(); // the cabinet renders a form per student twice (phone cards, table): ids must not repeat
   return (
     <form
       className="flex flex-wrap items-center gap-2"
@@ -22,14 +23,14 @@ export function PointsForm({ studentId, name }: { studentId: string; name: strin
         });
       }}
     >
-      <label className="sr-only" htmlFor={`p-${studentId}`}>
+      <label className="sr-only" htmlFor={`${uid}-p`}>
         Баллы для {name}
       </label>
-      <input id={`p-${studentId}`} type="number" min={-100} max={100} step={1} className="field h-9 w-20 px-2" value={points} onChange={(e) => setPoints(e.target.value)} placeholder="±" />
-      <label className="sr-only" htmlFor={`r-${studentId}`}>
+      <input id={`${uid}-p`} type="number" min={-100} max={100} step={1} className="field h-9 w-20 px-2" value={points} onChange={(e) => setPoints(e.target.value)} placeholder="±" />
+      <label className="sr-only" htmlFor={`${uid}-r`}>
         Причина
       </label>
-      <input id={`r-${studentId}`} className="field h-9 min-w-36 flex-1 px-2" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Причина" maxLength={200} />
+      <input id={`${uid}-r`} className="field h-9 min-w-36 flex-1 px-2" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Причина" maxLength={200} />
       <button type="submit" className="btn-line h-9 px-3 text-sm" disabled={pending || !points || reason.trim().length < 3}>
         Начислить
       </button>

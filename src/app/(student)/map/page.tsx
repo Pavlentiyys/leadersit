@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { IslandMap } from "@/components/student/island-map";
 import { Reveal } from "@/components/motion";
-import { ModuleSheet } from "@/components/student/module-sheet";
-import { buildIslands, catIsland } from "@/domain/map";
+import { ModuleSheet, PlannedSheet } from "@/components/student/module-sheet";
+import { buildIslands, catIsland, type Island } from "@/domain/map";
 import { requireUser } from "@/server/dal/session";
 import { listModules, type ModuleCard } from "@/server/services/attempts";
 import { getCat } from "@/server/services/cats";
@@ -37,13 +37,13 @@ async function ModuleMap() {
   const islands = buildIslands(mods);
   return (
     <Reveal>
-      <IslandMap islands={islands} catIndex={catIsland(islands, mods)} cat={cat} loadout={loadout} grid={<ModuleGrid mods={mods} />} />
+      <IslandMap islands={islands} catIndex={catIsland(islands, mods)} cat={cat} loadout={loadout} grid={<ModuleGrid mods={mods} planned={islands.filter((i) => i.state === "soon")} />} />
     </Reveal>
   );
 }
 
-/** T0 / «2D-вид»: the module sheets as a grid. */
-function ModuleGrid({ mods }: { mods: ModuleCard[] }) {
+/** T0 / «2D-вид»: the module sheets as a grid, then the planned topics not published yet. */
+function ModuleGrid({ mods, planned }: { mods: ModuleCard[]; planned: Island[] }) {
   return (
     <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {mods.map((m) => (
@@ -55,6 +55,11 @@ function ModuleGrid({ mods }: { mods: ModuleCard[] }) {
           ) : (
             <ModuleSheet module={m} />
           )}
+        </li>
+      ))}
+      {planned.map((p) => (
+        <li key={`planned-${p.slot}`}>
+          <PlannedSheet order={p.slot} title={p.title} />
         </li>
       ))}
     </ol>

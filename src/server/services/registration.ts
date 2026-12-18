@@ -51,9 +51,11 @@ export async function registerStudent(input: RegisterInput, meta: { ip?: string;
 
   let userId: string;
   try {
-    // Called server-side without a request → passes the sign-up guard hook in auth.ts.
+    // Called server-side without a request → passes the sign-up guard hook in auth.ts. No email
+    // confirmation: this also opens the session (nextCookies sets the cookie on the server action's
+    // response). If the enrollment below fails, deleting the user cascades to that session.
     const res = await auth.api.signUpEmail({
-      body: { email: input.email, password: input.password, name: `${input.firstName} ${input.lastName}`, callbackURL: "/" },
+      body: { email: input.email, password: input.password, name: `${input.firstName} ${input.lastName}` },
     });
     userId = res.user.id;
   } catch (err) {

@@ -3,10 +3,11 @@
  * island list (the accessible source of truth the 3D scene only decorates).
  * Pure: no DOM, no three.js — the client reads device capabilities and passes them in.
  */
+import { CURRICULUM, plannedTitle } from "@/content/curriculum";
 import type { ModuleAccess } from "./progress";
 
-/** The curriculum has 8 module slots; unpublished ones show as distant «скоро» silhouettes. */
-export const MAP_SLOTS = 8;
+/** One slot per planned module; unpublished ones show as distant «скоро» silhouettes, titled from the plan. */
+export const MAP_SLOTS = CURRICULUM.length;
 
 /* ───────────────────────── performance tiers ───────────────────────── */
 
@@ -112,7 +113,7 @@ export function buildIslands(mods: readonly MapModule[], slots = MAP_SLOTS): Isl
   return Array.from({ length: total }, (_, i) => {
     const slot = i + 1;
     const m = mods.find((x) => x.order === slot);
-    if (!m) return { slot, slug: null, title: `Модуль ${slot}`, state: "soon" as const, best: null, status: "Скоро: модуль ещё готовится" };
+    if (!m) return { slot, slug: null, title: plannedTitle(slot) ?? `Модуль ${slot}`, state: "soon" as const, best: null, status: "Скоро: модуль ещё готовится" };
     const reason = lockReason(m.access);
     if (reason) return { slot, slug: m.slug, title: m.title, state: "locked" as const, best: m.best, status: reason };
     const done = m.completed && m.best !== null;
