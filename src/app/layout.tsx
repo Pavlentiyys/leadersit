@@ -8,7 +8,7 @@ const alegreya = Alegreya({ subsets: ["latin", "cyrillic"], variable: "--font-al
 const onest = Onest({ subsets: ["latin", "cyrillic"], variable: "--font-onest", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Котлид — курс «Лидерство в IT»", template: "%s · Котлид" },
+  title: { default: "CatHead — курс «Лидерство в IT»", template: "%s · CatHead" },
   description: "Научись вести команду, даже если это коты. Каждое решение оставляет след.",
 };
 

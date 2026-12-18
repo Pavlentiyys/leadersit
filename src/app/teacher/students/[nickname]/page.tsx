@@ -45,7 +45,7 @@ async function Student({ params }: { params: PageProps<"/teacher/students/[nickn
   const reviews = view.userId ? await peerResultsFor(view.userId, true) : [];
   return (
     <div className="mt-6 flex flex-col gap-8">
-      <ProfileCard view={view} headingLevel={1} />
+      <ProfileCard view={view} headingLevel={1} viewer="teacher" />
       <section aria-labelledby="peer-title">
         <h2 id="peer-title" className="font-display text-2xl font-bold text-ink-pool">
           Peer-review

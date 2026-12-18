@@ -10,6 +10,8 @@ import {
   scoreEvents,
   settings,
   teamJoinRequests,
+  messages,
+  tasks,
   teamMembers,
   teams,
   user,
@@ -143,6 +145,9 @@ export async function createTeam(actor: Actor, name: string) {
   if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде — по правилам курса команда одна");
   const clean = name.trim().replace(/\s+/g, " ");
   if (clean.length < 2 || clean.length > 40) throw new TeamError("RULES", "Название — от 2 до 40 символов");
+  // «QA-кот» and «qa-кот» side by side only confuse classmates
+  const [twin] = await db.select({ id: teams.id }).from(teams).where(and(eq(teams.groupId, groupId), sql`lower(${teams.name}) = lower(${clean})`)).limit(1);
+  if (twin) throw new TeamError("CONFLICT", "Команда с таким названием в группе уже есть");
   const team = await db.transaction(async (tx) => {
     const [t] = await tx.insert(teams).values({ groupId, name: clean, leaderId: actor.id }).returning();
     await tx.insert(teamMembers).values({ teamId: t.id, userId: actor.id, teamRole: "лидер" });
@@ -166,6 +171,37 @@ export async function requestToJoin(actor: Actor, teamId: string) {
   const [req] = await db.insert(teamJoinRequests).values({ teamId, userId: actor.id }).returning();
   await audit(actor.id, "team.join_requested", "team", teamId, team.groupId);
   return req;
+}
+
+/** A student changes their mind before the leader answers. */
+export async function withdrawRequest(actor: Actor, teamId: string) {
+  await db
+    .update(teamJoinRequests)
+    .set({ status: "withdrawn" })
+    .where(and(eq(teamJoinRequests.teamId, teamId), eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
+  return null;
+}
+
+/**
+ * The lobby's "join" button. Everyone may have left a team that kept its board or chat:
+ * nobody is there to approve a request, so the first one back takes it over as leader.
+ */
+export async function joinTeam(actor: Actor, teamId: string) {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, teamId));
+  if (n > 0) return requestToJoin(actor, teamId);
+  if (actor.role !== "student") throw new TeamError("FORBIDDEN", "Заявки подают студенты");
+  if (await myTeam(actor.id)) throw new TeamError("CONFLICT", "Ты уже в команде");
+  const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+  if (!team || team.groupId !== (await groupOf(actor.id))) throw new TeamError("NOT_FOUND", "Команда не найдена в твоей группе");
+  if (team.lockedAt) throw membershipLocked();
+  await db.transaction(async (tx) => {
+    await tx.insert(teamMembers).values({ teamId, userId: actor.id, teamRole: "лидер" });
+    await tx.update(teams).set({ leaderId: actor.id }).where(eq(teams.id, teamId));
+    await tx.update(teamJoinRequests).set({ status: "withdrawn" }).where(and(eq(teamJoinRequests.userId, actor.id), eq(teamJoinRequests.status, "pending")));
+  });
+  await audit(actor.id, "team.claimed", "team", teamId, team.groupId);
+  await refreshStatus(teamId);
+  return null;
 }
 
 /** FR-14: in a locked team only the teacher changes who's in it. */
@@ -202,6 +238,17 @@ export async function leaveTeam(actor: Actor) {
   if (!team) throw new TeamError("NOT_FOUND", "Ты не в команде");
   if (team.lockedAt) throw membershipLocked();
   await db.delete(teamMembers).where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, actor.id)));
+  // the last one out of a team that never got to work: no empty shell left in the group's list
+  const [{ left }] = await db.select({ left: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.teamId, team.id));
+  if (left === 0) {
+    const [t] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.teamId, team.id)).limit(1);
+    const [m] = await db.select({ id: messages.id }).from(messages).where(eq(messages.teamId, team.id)).limit(1);
+    if (!t && !m) {
+      await db.delete(teams).where(eq(teams.id, team.id));
+      await audit(actor.id, "team.disbanded", "team", team.id, team.groupId, { name: team.name });
+      return null;
+    }
+  }
   if (team.leaderId === actor.id) {
     const [next] = await db.select().from(teamMembers).where(eq(teamMembers.teamId, team.id)).orderBy(asc(teamMembers.joinedAt)).limit(1);
     await db.update(teams).set({ leaderId: next?.userId ?? null }).where(eq(teams.id, team.id));

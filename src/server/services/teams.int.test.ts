@@ -6,10 +6,10 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
-import { courses, enrollments, groups, groupTeachers, scoreEvents, taskEvents, teams, user } from "@/server/db/schema";
+import { courses, enrollments, groups, groupTeachers, scoreEvents, taskEvents, teamJoinRequests, teamMembers, teams, user } from "@/server/db/schema";
 import { chatMessages, createTask, moveTask, postMessage, taskDetails } from "./board";
 import { addPoints } from "./teacher";
-import { createTeam, decideRequest, requestToJoin, teamCheck, TeamError, type Actor } from "./teams";
+import { createTeam, decideRequest, joinTeam, leaveTeam, requestToJoin, teamCheck, TeamError, withdrawRequest, type Actor } from "./teams";
 
 const run = randomUUID().slice(0, 8);
 const ids: string[] = [];
@@ -34,7 +34,7 @@ beforeAll(async () => {
   await mkUser(teacher.id, "teacher");
   await mkUser(otherTeacher.id, "teacher");
   await db.insert(groupTeachers).values({ groupId, teacherId: teacher.id });
-  for (let i = 1; i <= 9; i++) {
+  for (let i = 1; i <= 13; i++) {
     await mkUser(st(i).id, "student");
     await db.insert(enrollments).values({ userId: st(i).id, groupId });
   }
@@ -121,5 +121,44 @@ describe("ТЗ test cases", () => {
     await expect(createTeam(st(8), "Ещё одна")).rejects.toMatchObject({ code: "CONFLICT" });
     const req = await requestToJoin(st(4), team4).catch((e) => e);
     expect(req).toBeInstanceOf(TeamError); // st(4) is already in «Почти»
+  });
+});
+
+describe("team lobby: what testers ran into", () => {
+  it("team names are unique in a group regardless of case", async () => {
+    await createTeam(st(10), "Регистр");
+    await expect(createTeam(st(11), "регИСТР")).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("a request can be withdrawn before the leader answers", async () => {
+    const [t] = await db.select().from(teams).where(eq(teams.name, "Регистр"));
+    await requestToJoin(st(11), t.id);
+    await withdrawRequest(st(11), t.id);
+    const [r] = await db.select().from(teamJoinRequests).where(eq(teamJoinRequests.userId, st(11).id));
+    expect(r.status).toBe("withdrawn");
+  });
+
+  it("the last one out of a team with no work disbands it", async () => {
+    const [t] = await db.select().from(teams).where(eq(teams.name, "Регистр"));
+    await leaveTeam(st(10));
+    expect(await db.select().from(teams).where(eq(teams.id, t.id))).toHaveLength(0);
+  });
+
+  it("a team that kept its board stays, and the first one back leads it", async () => {
+    const t = await createTeam(st(12), "С задачами");
+    await createTask(st(12), t.id, { title: "Сохранить работу" });
+    await leaveTeam(st(12));
+    const [kept] = await db.select().from(teams).where(eq(teams.id, t.id));
+    expect(kept.leaderId).toBeNull();
+    await joinTeam(st(13), t.id); // nobody to approve: joins at once
+    const [after] = await db.select().from(teams).where(eq(teams.id, t.id));
+    expect(after.leaderId).toBe(st(13).id);
+    expect(await db.select().from(teamMembers).where(eq(teamMembers.teamId, t.id))).toHaveLength(1);
+  });
+
+  it("a new task cannot be due yesterday", async () => {
+    const [t] = await db.select().from(teams).where(eq(teams.name, "С задачами"));
+    const yesterday = new Date(Date.now() - 36 * 3600 * 1000);
+    await expect(createTask(st(13), t.id, { title: "Вчерашняя", deadline: yesterday })).rejects.toMatchObject({ code: "RULES" });
   });
 });

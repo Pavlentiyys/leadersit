@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Вход" };
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Вход в Котлид" subtitle="Коты ждут своего лида.">
+    <AuthCard title="Вход в CatHead" subtitle="Коты ждут своего лида.">
       <Suspense>
         <LoginForm demo={demoMode ? DEMO_LOGINS : []} canRegister={mailEnabled} />
       </Suspense>

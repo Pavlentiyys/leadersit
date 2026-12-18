@@ -10,9 +10,15 @@ export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted
   const [answers, setAnswers] = useState<Record<string, QuizAnswer>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const answered = view.quiz.filter((q) => isAnswered(q, answers[q.id])).length;
 
+  const missing = view.quiz.length - answered;
+  // a graded attempt is one of three: unanswered questions get one explicit "are you sure"
+  const askFirst = view.kind === "graded" && missing > 0;
+
   async function submit() {
+    setConfirming(false);
     play("click");
     setBusy(true);
     setError(null);
@@ -47,13 +53,31 @@ export function QuizView({ view, onSubmitted }: { view: AttemptView; onSubmitted
           </li>
         ))}
       </ol>
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-8 md:bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-full bg-paper/95 p-2 pl-5 shadow-sheet">
-        <span className="font-semibold text-ink tnum">
-          Отвечено {answered} из {view.quiz.length}
-        </span>
-        <button type="button" className="btn-ink" disabled={busy} onClick={submit}>
-          {busy ? "Сдаём…" : view.kind === "graded" ? "Сдать попытку" : "Завершить тренировку"}
-        </button>
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1.75rem] bg-paper/95 p-2 pl-5 shadow-sheet lg:bottom-4">
+        {confirming ? (
+          <>
+            <span role="alert" className="py-1 font-semibold text-ink">
+              Без ответа {missing} из {view.quiz.length}. Они засчитаются неверными, а попытка потратится.
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <button type="button" className="btn-line" onClick={() => setConfirming(false)}>
+                К вопросам
+              </button>
+              <button type="button" className="btn-ink" disabled={busy} onClick={submit}>
+                Всё равно сдать
+              </button>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold text-ink tnum">
+              Отвечено {answered} из {view.quiz.length}
+            </span>
+            <button type="button" className="btn-ink" disabled={busy} onClick={askFirst ? () => setConfirming(true) : submit}>
+              {busy ? "Сдаём…" : view.kind === "graded" ? "Сдать попытку" : "Завершить тренировку"}
+            </button>
+          </>
+        )}
       </div>
       {error ? <p className="mt-3 text-danger" role="alert">{error}</p> : null}
       {answered < view.quiz.length ? <p className="mt-3 text-sm text-ink-soft">Вопросы без ответа считаются неверными.</p> : null}

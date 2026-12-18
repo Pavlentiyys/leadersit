@@ -8,7 +8,18 @@ const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", t
  * FR-02: a student's profile as `view.audience` may see it. The service already strips the name
  * and rating for classmates; this component only renders what it was given.
  */
-export function ProfileCard({ view, headingLevel = 2, emptyHint }: { view: ProfileView; headingLevel?: 1 | 2; emptyHint?: string }) {
+export function ProfileCard({
+  view,
+  headingLevel = 2,
+  emptyHint,
+  viewer = "self",
+}: {
+  view: ProfileView;
+  headingLevel?: 1 | 2;
+  emptyHint?: string;
+  /** who is looking: the hint under the private rating speaks to them */
+  viewer?: "self" | "teacher";
+}) {
   const H = headingLevel === 1 ? "h1" : "h2";
   const fullName = view.name ? `${view.name.firstName} ${view.name.lastName}`.trim() : null;
   return (
@@ -34,7 +45,7 @@ export function ProfileCard({ view, headingLevel = 2, emptyHint }: { view: Profi
         <Stat label="Уровень" value={String(view.level)} />
         <Stat label="XP" value={view.xp.toLocaleString("ru-RU")} />
         <Stat label="Команда" value={view.team ?? "—"} wide />
-        {view.rating !== null ? <Stat label="Учебный рейтинг" value={view.rating.toLocaleString("ru-RU")} hint="видят только ты и преподаватель" /> : null}
+        {view.rating !== null ? <Stat label="Учебный рейтинг" value={view.rating.toLocaleString("ru-RU")} hint={viewer === "teacher" ? "видят только студент и преподаватель" : "видят только ты и преподаватель"} /> : null}
       </dl>
 
       <section aria-labelledby="profile-skills" className="mt-7">

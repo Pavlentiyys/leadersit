@@ -41,6 +41,10 @@ const ACTION_LABEL: Record<string, string> = {
   "team.join_approved": "принял(а) заявку",
   "team.join_rejected": "отклонил(а) заявку",
   "team.left": "вышел(ла) из команды",
+  "team.joined_by_link": "вступил(а) в команду по ссылке-приглашению",
+  "team.invite_reset": "сменил(а) ссылку-приглашение команды",
+  "team.claimed": "возглавил(а) опустевшую команду",
+  "team.disbanded": "вышел(ла) последним, пустая команда удалена",
   "team.status.active": "команда начала работу",
   "team.status.needs_adjustment": "команде нужна корректировка",
   "task.created": "создал(а) задачу",
@@ -70,6 +74,10 @@ const ACTION_LABEL: Record<string, string> = {
   "admin.group.renamed": "переименовал(а) группу",
   "admin.teacher.assigned": "закрепил(а) преподавателя за группой",
   "admin.teacher.unassigned": "открепил(а) преподавателя от группы",
+  "admin.teacher.created": "пригласил(а) преподавателя",
+  "admin.teacher.invite_resent": "повторно отправил(а) приглашение преподавателю",
+  "admin.modules.published": "опубликовал(а) модули",
+  "admin.settings.team_threshold": "изменил(а) порог рейтинга команды",
 };
 
 async function Groups() {
@@ -185,7 +193,7 @@ async function Groups() {
           {activity.length === 0 ? <li className="text-ink-soft">Пока пусто.</li> : null}
           {activity.map((a) => (
             <li key={a.id} className="text-ink">
-              <span className="text-ink-soft tnum">{tf.format(a.at)}</span> · <b>{a.actorName ?? "система"}</b> {ACTION_LABEL[a.action] ?? a.action}
+              <span className="text-ink-soft tnum">{tf.format(a.at)}</span> · <b>{a.actorName ?? "система"}</b> {ACTION_LABEL[a.action] ?? "выполнил(а) действие"}
               {a.meta && "number" in a.meta ? ` #${String(a.meta.number)}` : ""}
               {a.meta && "file" in a.meta ? ` «${String(a.meta.file)}»` : ""}
               {a.entity === "team" && a.meta && "team" in a.meta ? ` «${String(a.meta.team)}»` : ""}

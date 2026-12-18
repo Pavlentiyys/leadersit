@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import { registerAction, type RegisterState } from "@/actions/register";
 import { PD_CONSENT_TEXT } from "@/content/legal-text";
 import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
@@ -10,6 +10,16 @@ import { PASSWORD_HINT, PASSWORD_MIN } from "@/lib/password";
 export function RegisterForm() {
   const params = useSearchParams();
   const [state, action, pending] = useActionState<RegisterState, FormData>(registerAction, null);
+  const form = useRef<HTMLFormElement>(null);
+  // after a rejected submit, take the student to the first thing to fix instead of leaving
+  // them at the button with the message somewhere above the fold
+  useEffect(() => {
+    if (!state || state.ok) return;
+    const bad = form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]');
+    if (!bad) return;
+    bad.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (bad.matches("input, select, textarea")) bad.focus({ preventScroll: true });
+  }, [state]);
 
   if (state?.ok) {
     return (
@@ -37,14 +47,14 @@ export function RegisterForm() {
   }
 
   return (
-    <form action={action} onSubmit={keepFields} className="flex flex-col gap-4" noValidate>
+    <form ref={form} action={action} onSubmit={keepFields} className="flex flex-col gap-4" noValidate>
       {formError ? <FormAlert>{formError}</FormAlert> : null}
       <Field label="Код группы" name="inviteCode" defaultValue={params.get("code") ?? ""} autoComplete="off" error={fieldErrors.inviteCode} required />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Имя" name="firstName" autoComplete="given-name" error={fieldErrors.firstName} required />
         <Field label="Фамилия" name="lastName" autoComplete="family-name" error={fieldErrors.lastName} required />
       </div>
-      <Field label="Ник для рейтинга" name="nickname" autoComplete="nickname" hint="Его видят одногруппники вместо имени" error={fieldErrors.nickname} required />
+      <Field label="Ник для рейтинга" name="nickname" autoComplete="nickname" hint="3-24 символа: буквы, цифры, _ или -. Его видят одногруппники вместо имени" error={fieldErrors.nickname} required />
       <Field label="Почта" name="email" type="email" autoComplete="email" error={fieldErrors.email} required />
       <Field label="Пароль" name="password" type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={fieldErrors.password} required minLength={PASSWORD_MIN} />
       {/* the consent text sits outside the <label>: a <summary> inside a label is interactive content in a

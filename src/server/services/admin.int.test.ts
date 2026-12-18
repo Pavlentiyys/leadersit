@@ -145,7 +145,7 @@ describe("teacher accounts", () => {
       mails = await mailpitMessagesTo(newTeacherEmail);
       if (!mails.length) await new Promise((res) => setTimeout(res, 250));
     }
-    expect(mails[0]?.Subject).toBe("Котлид: вас пригласили преподавателем");
+    expect(mails[0]?.Subject).toBe("CatHead: вас пригласили преподавателем");
 
     // the link really lets the teacher choose a password and sign in
     const token = tokens[0].identifier.slice("reset-password:".length);

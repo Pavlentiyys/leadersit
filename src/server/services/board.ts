@@ -16,6 +16,8 @@ export const taskInput = z.object({
   deadline: z.coerce.date().nullable().default(null),
 });
 
+const moscowDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Moscow" }).format(d);
+
 async function assertAssignee(tx: Tx, teamId: string, assigneeId: string | null) {
   if (!assigneeId) return;
   const [m] = await tx.select().from(teamMembers).where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, assigneeId)));
@@ -89,6 +91,8 @@ export async function listBoard(actor: Actor, teamId: string) {
 export async function createTask(actor: Actor, teamId: string, raw: unknown) {
   const { task, groupId } = await writeBoard(actor, teamId, async (tx) => {
     const input = taskInput.parse(raw);
+    // a new task can't be born overdue (the course runs on Moscow days); edits may keep an old date
+    if (input.deadline && moscowDay(input.deadline) < moscowDay(new Date())) throw new TeamError("RULES", "Срок не может быть в прошлом");
     await assertAssignee(tx, teamId, input.assigneeId);
     const [{ seq, groupId }] = await tx.update(teams).set({ taskSeq: sql`${teams.taskSeq} + 1` }).where(eq(teams.id, teamId)).returning({ seq: teams.taskSeq, groupId: teams.groupId });
     const [t] = await tx.insert(tasks).values({ teamId, number: seq, ...input, createdBy: actor.id }).returning();
@@ -135,12 +139,15 @@ export async function taskDetails(actor: Actor, taskId: string) {
   const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId));
   if (!task) throw new TeamError("NOT_FOUND", "Задача не найдена");
   await assertTeamAccess(actor, task.teamId);
-  const events = await db
-    .select({ id: taskEvents.id, action: taskEvents.action, from: taskEvents.fromStatus, to: taskEvents.toStatus, meta: taskEvents.meta, at: taskEvents.createdAt, actor: user.nickname })
-    .from(taskEvents)
-    .leftJoin(user, eq(user.id, taskEvents.actorId))
-    .where(eq(taskEvents.taskId, taskId))
-    .orderBy(desc(taskEvents.createdAt));
+  // students go by nickname (that is what the team sees); a teacher by their name
+  const events = (
+    await db
+      .select({ id: taskEvents.id, action: taskEvents.action, from: taskEvents.fromStatus, to: taskEvents.toStatus, meta: taskEvents.meta, at: taskEvents.createdAt, nickname: user.nickname, name: user.name, role: user.role })
+      .from(taskEvents)
+      .leftJoin(user, eq(user.id, taskEvents.actorId))
+      .where(eq(taskEvents.taskId, taskId))
+      .orderBy(desc(taskEvents.createdAt))
+  ).map(({ nickname, name, role, ...e }) => ({ ...e, actor: role === "student" ? nickname : (name ?? nickname) }));
   const comments = await db
     .select({ id: taskComments.id, body: taskComments.body, at: taskComments.createdAt, author: user.nickname })
     .from(taskComments)

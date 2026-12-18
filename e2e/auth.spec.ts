@@ -96,7 +96,7 @@ test("sign-up by group code: checks, confirmation email, auto sign-in; then a pa
   await expect(page).toHaveURL(/\/login/);
 
   // the confirmation link signs in and leads to building a cat
-  await page.goto(await mailLink(request, email, "Котлид: подтверди почту"));
+  await page.goto(await mailLink(request, email, "CatHead: подтверди почту"));
   await page.waitForURL(/\/onboarding\/cat$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
@@ -108,7 +108,7 @@ test("sign-up by group code: checks, confirmation email, auto sign-in; then a pa
   await page.getByLabel("Почта").fill(email);
   await page.getByRole("button", { name: "Отправить ссылку" }).click();
   await expect(page.getByText("Если такой аккаунт есть, письмо уже в пути.")).toBeVisible();
-  await page.goto(await mailLink(request, email, "Котлид: сброс пароля"));
+  await page.goto(await mailLink(request, email, "CatHead: сброс пароля"));
   await page.waitForURL(/\/reset-password\?token=/);
   await page.getByLabel("Новый пароль").fill("e2e-password-2");
   await page.getByLabel("Повтори пароль").fill("e2e-password-X");

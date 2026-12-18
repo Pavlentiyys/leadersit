@@ -124,7 +124,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <KotlidMark className="size-9 shrink-0" />
-      <span className="font-display text-[1.6rem] leading-none font-extrabold tracking-[-0.01em] text-ink-pool">Котлид</span>
+      <span className="font-display text-[1.6rem] leading-none font-extrabold tracking-[-0.01em] text-ink-pool">CatHead</span>
     </span>
   );
 }

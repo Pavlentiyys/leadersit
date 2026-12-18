@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Reveal } from "@/components/motion";
+import { announceHud } from "./hud-live";
 import type { AttemptView, SubmitResult } from "@/server/services/attempts";
 import { QuizView } from "./quiz-view";
 import { ResultView } from "./result-view";
@@ -31,7 +32,7 @@ export function ModulePlayer({ view }: { view: AttemptView }) {
         </span>
       </div>
       <nav aria-label="Этапы модуля" className="mt-5">
-        <ol className="flex gap-1.5 overflow-x-auto">
+        <ol className="relative flex gap-1.5 overflow-x-auto">
           {STAGES.map((s, i) => {
             const active = s.id === stage;
             return (
@@ -70,6 +71,7 @@ export function ModulePlayer({ view }: { view: AttemptView }) {
             onSubmitted={(r) => {
               setResult(r);
               setStage("result");
+              announceHud({ level: r.level.after, coinsDelta: r.reward.coins }); // the header follows at once
             }}
           />
         ) : null}

@@ -76,7 +76,7 @@ function RoundCard({ report: { round, assigned, submitted, students } }: { repor
         </div>
         {round.closedAt ? null : <CloseRoundButton roundId={round.id} missing={assigned - submitted} />}
       </div>
-      <div className="mt-4 overflow-x-auto">
+      <div className="relative mt-4 overflow-x-auto">
         <table className="w-full min-w-[46rem] text-left text-[0.95rem]">
           <caption className="sr-only">Peer-review «{round.title}»: студенты</caption>
           <thead className="border-b border-ink-pool/10 text-sm text-ink-soft">

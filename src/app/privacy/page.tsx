@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Обработка персонал�
 export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-[44rem] px-5 py-8 sm:px-8 sm:py-12">
-      <Link href="/" aria-label="Котлид — на главную">
+      <Link href="/" aria-label="CatHead — на главную">
         <Wordmark />
       </Link>
       <h1 className="mt-12 font-display text-[clamp(2.2rem,5vw,3.2rem)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance text-ink-pool">

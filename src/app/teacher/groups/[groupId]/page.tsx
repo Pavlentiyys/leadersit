@@ -173,7 +173,7 @@ function Table({ title, hint, head, rows, empty }: { title: string; hint?: strin
       {rows.length === 0 ? (
         <p className="mt-2 text-ink-soft">{empty}</p>
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
+        <div className="relative mt-3 overflow-x-auto rounded-[var(--radius-sheet)] bg-paper shadow-sheet">
           <table className="w-full min-w-[56rem] text-left text-[0.95rem]">
             <caption className="sr-only">{title}</caption>
             <thead className="border-b border-ink-pool/10 text-sm text-ink-soft">

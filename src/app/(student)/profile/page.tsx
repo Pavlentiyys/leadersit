@@ -15,7 +15,7 @@ export default function ProfilePage() {
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
       <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.02] font-bold tracking-[-0.02em] text-ink-pool">Профиль</h1>
-      <p className="mt-3 max-w-2xl text-lg text-ink">Расскажи команде, что умеешь: по навыкам тебя проще позвать в команду. Рядом — превью: так профиль видят однокурсники.</p>
+      <p className="mt-3 max-w-2xl text-lg text-ink">Расскажи команде, что умеешь: по навыкам тебя проще позвать в команду. Превью ниже, а на широком экране справа: так профиль видят однокурсники.</p>
       <Suspense fallback={<div className="mt-8 h-[36rem] animate-pulse rounded-[var(--radius-sheet)] bg-bath" />}>
         <Profile />
       </Suspense>
@@ -36,7 +36,7 @@ async function Profile() {
         <h2 id="preview-title" className="text-sm font-semibold tracking-wide text-ink-soft uppercase">
           Так тебя видят однокурсники
         </h2>
-        <ProfileCard view={asClassmate} emptyHint="Пусто — заполни слева." />
+        <ProfileCard view={asClassmate} emptyHint="Пока пусто. Заполни форму профиля." />
         <p className="text-sm text-ink-soft">
           Преподаватель видит ещё имя, фамилию и учебный рейтинг ({view.rating?.toLocaleString("ru-RU") ?? "—"}).
         </p>

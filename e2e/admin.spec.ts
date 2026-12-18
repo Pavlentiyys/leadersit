@@ -43,7 +43,7 @@ test("admin: creates a group, invites a teacher, assigns them, changes the thres
       const body = (await res.json()) as { messages: { Subject: string }[] };
       return body.messages[0]?.Subject ?? null;
     })
-    .toBe("Котлид: вас пригласили преподавателем");
+    .toBe("CatHead: вас пригласили преподавателем");
 
   // 3) assign
   await teacherRow.getByLabel(`Группа для ${teacherName}`).selectOption({ label: group });

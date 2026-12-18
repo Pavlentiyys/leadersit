@@ -27,8 +27,8 @@ const SUMMARY: [string, (f: Figures) => string | number][] = [
   ["Комментариев к задачам", (f) => f.comments],
 ];
 
-/** File name: kotlid-<scope>-<date>; ASCII only, so every browser keeps it. */
-export const reportName = (r: Report, ext: "xlsx" | "pdf") => `kotlid-${r.team ? "team" : "group"}-report-${mskDay(r.generatedAt)}.${ext}`;
+/** File name: cathead-<scope>-<date>; ASCII only, so every browser keeps it. */
+export const reportName = (r: Report, ext: "xlsx" | "pdf") => `cathead-${r.team ? "team" : "group"}-report-${mskDay(r.generatedAt)}.${ext}`;
 
 /* ───────── Excel ───────── */
 
@@ -42,7 +42,7 @@ export async function reportXlsx(r: Report): Promise<Buffer> {
   const n = (value: number): Cell => ({ value });
 
   const summary: Cell[][] = [
-    [{ value: "Котлид — отчёт о работе команд", fontWeight: "bold", fontSize: 14 }],
+    [{ value: "CatHead — отчёт о работе команд", fontWeight: "bold", fontSize: 14 }],
     [text(scopeLine(r))],
     [text(`Период: ${r.period.label}`)],
     [text(`Сформирован: ${stamp.format(r.generatedAt)} (МСК)`)],
@@ -84,7 +84,7 @@ const font = (file: string) => readFile(path.join(process.cwd(), "src/assets/fon
 
 export async function reportPdf(r: Report): Promise<Buffer> {
   const [regular, bold] = await Promise.all([font("Onest-Regular.ttf"), font("Onest-Bold.ttf")]);
-  const doc = new PDFDocument({ size: "A4", layout: "landscape", margins: { top: 40, bottom: 48, left: 40, right: 40 }, bufferPages: true, font: regular as unknown as string, info: { Title: "Котлид — отчёт о работе команд", Author: "Котлид" } });
+  const doc = new PDFDocument({ size: "A4", layout: "landscape", margins: { top: 40, bottom: 48, left: 40, right: 40 }, bufferPages: true, font: regular as unknown as string, info: { Title: "CatHead — отчёт о работе команд", Author: "CatHead" } });
   const chunks: Buffer[] = [];
   const finished = new Promise<Buffer>((resolve, reject) => {
     doc.on("data", (c: Buffer) => chunks.push(c));
@@ -181,7 +181,7 @@ export async function reportPdf(r: Report): Promise<Buffer> {
   for (let i = 0; i < pages.count; i++) {
     doc.switchToPage(i);
     doc.page.margins.bottom = 0; // the footer sits inside the bottom margin; without this pdfkit starts a new page
-    doc.font("r").fontSize(8).fillColor(SOFT).text(`Котлид · ${i + 1} из ${pages.count}`, left, doc.page.height - 32, { width, align: "right", lineBreak: false });
+    doc.font("r").fontSize(8).fillColor(SOFT).text(`CatHead · ${i + 1} из ${pages.count}`, left, doc.page.height - 32, { width, align: "right", lineBreak: false });
   }
   doc.end();
   return finished;

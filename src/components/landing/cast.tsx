@@ -12,15 +12,16 @@ const CastStage = dynamic(() => import("@/components/three/cast-stage"), {
 });
 
 // Who is who comes from the course cast (docs/design/track-curriculum.md and the module scenes).
-const CAST: { breed: BreedId; name: string; role: string; line: string }[] = [
-  { breed: "kotlid", name: "Котлид", role: "это ты", line: "Вчера разработчик, сегодня лид команды «Мурпроект». Решать, как вести команду, будешь ты." },
-  { breed: "mainecoon", name: "Борис", role: "сеньор, бэкенд", line: "Десять лет в бэкенде. Тоже хотел стать лидом и пока молчит." },
-  { breed: "siamese", name: "Сима", role: "фронтенд", line: "Сильная во фронтенде, но после инцидента в проде боится трогать чекаут." },
-  { breed: "british", name: "Тим", role: "джун", line: "Вторая неделя в команде. Горит желанием, но многое видит впервые." },
-  { breed: "bengal", name: "Рыжик", role: "мидл", line: "Хочет стать сеньором и бывает резок на код-ревью." },
-  { breed: "sphynx", name: "Ося", role: "DevOps", line: "Интроверт. Может месяцами дежурить один и никому не сказать." },
-  { breed: "fold", name: "Фрося", role: "аналитик и дизайнер", line: "Первой спрашивает, будет ли ретро, и помнит, о чём договорились." },
-  { breed: "persian", name: "Аркадий Палыч", role: "директор", line: "Ждёт релиз к пятнице и любит отчёты." },
+// The chips name the position; the cat's own name lives in the line underneath.
+const CAST: { breed: BreedId; role: string; name: string; line: string }[] = [
+  { breed: "kotlid", role: "Тимлид", name: "Котлид", line: "Это ты, Котлид. Вчера разработчик, сегодня лид команды «Мурпроект». Решать, как её вести, будешь ты." },
+  { breed: "mainecoon", role: "Сеньор, бэкенд", name: "Борис", line: "Борис, десять лет в бэкенде. Тоже хотел стать лидом и пока молчит." },
+  { breed: "siamese", role: "Фронтенд", name: "Сима", line: "Сима, сильная во фронтенде, но после инцидента в проде боится трогать чекаут." },
+  { breed: "british", role: "Джун", name: "Тим", line: "Тим, вторая неделя в команде. Горит желанием, но многое видит впервые." },
+  { breed: "bengal", role: "Мидл", name: "Рыжик", line: "Рыжик хочет стать сеньором и бывает резок на код-ревью." },
+  { breed: "sphynx", role: "DevOps", name: "Ося", line: "Ося, интроверт. Может месяцами дежурить один и никому не сказать." },
+  { breed: "fold", role: "Аналитик и дизайнер", name: "Фрося", line: "Фрося первой спрашивает, будет ли ретро, и помнит, о чём договорились." },
+  { breed: "persian", role: "Директор", name: "Аркадий Палыч", line: "Аркадий Палыч ждёт релиз к пятнице и любит отчёты." },
 ];
 const BREEDS = CAST.map((c) => c.breed);
 
@@ -62,7 +63,7 @@ export function Cast() {
         ref={stage}
         className="relative h-[clamp(15rem,34vw,22rem)] overflow-hidden rounded-[var(--radius-sheet)] bg-bath shadow-sheet"
         role="img"
-        aria-label="Команда котов: Котлид, Борис, Сима, Тим, Рыжик, Ося, Фрося и Аркадий Палыч"
+        aria-label="Команда котов: тимлид, сеньор, фронтенд, джун, мидл, DevOps, аналитик и директор"
         data-testid="cast-stage"
       >
         {env === null ? null : flat ? (
@@ -95,13 +96,13 @@ export function Cast() {
               <span className="grid size-8 place-items-center rounded-full bg-bath">
                 <CatBadge spec={{ breed: m.breed }} size={26} />
               </span>
-              {m.name}
+              {m.role}
             </button>
           ))}
         </div>
         <div aria-live="polite" className="min-h-[6.5rem]">
           <p className="font-display text-[1.75rem] leading-tight font-bold text-ink-pool">
-            {c.name} <span className="text-lg font-normal text-ink-soft">· {c.role}</span>
+            {c.role}
           </p>
           <p className="mt-2 max-w-[40rem] text-lg leading-relaxed text-ink">{c.line}</p>
         </div>
